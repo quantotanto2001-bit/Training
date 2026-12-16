@@ -18,6 +18,7 @@ const LOOPS = {
 // Each key identifies the exact apparatus and movement used by the animation.
 const GUIDANCE = {
   nordic: {
+    labels: ['Kniestand · Füße sicher fixieren', 'Langsam vorlehnen · Hände bereit', 'Mit den Händen abfangen'],
     cues: ['Knie polstern und Unterschenkel sicher fixieren. Hände zum Abfangen bereithalten.',
       'Knie, Hüfte und Schultern in einer Linie halten. Nur so weit nach vorn neigen, wie du noch bremsen kannst.',
       'Mit den Händen abfangen und zurück in den Kniestand drücken.'],
@@ -168,7 +169,9 @@ export function renderMotion(exercise, { expanded = false, autoplay = false } = 
     if (playing) stop(); else start();
   } }, 'Abspielen');
   root.addEventListener('toggle', () => { if (!root.open) stop(); });
-  root.append(img, caption, h('div', { class: 'motion-controls' }, [play, h('button', { class: 'btn btn-small', onclick: () => { stop(); advance(); } }, 'Nächste Phase')]),
+  // The source drawings re-center the athlete. Keep the platform stationary.
+  const stage = motion.directory === 'stepup-db' ? h('div', { class: 'stepup-stage' }, img) : img;
+  root.append(stage, caption, h('div', { class: 'motion-controls' }, [play, h('button', { class: 'btn btn-small', onclick: () => { stop(); advance(); } }, 'Nächste Phase')]),
     h('ul', { class: 'motion-cues' }, motion.cues.map(c => h('li', {}, c))),
     h('p', { class: 'muted small' }, 'Schematische Bewegungsphasen als Technikerinnerung. Die Bilder zeigen einzelne Positionen. Tempo und Haltezeit richten sich nach deiner Trainingsvorgabe. Wähle eine Tiefe, die du kontrollieren kannst.'),
     h('a', { class: 'link-small', href: `assets/motion/${motion.directory}/${motion.file}`, download: `${motion.directory}.gif` }, 'GIF herunterladen'));

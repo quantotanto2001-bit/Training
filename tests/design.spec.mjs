@@ -189,3 +189,24 @@ test('a stretch settles into the hold and restarts only on request', async ({pag
   await play.click();
   await expect(image).toHaveAttribute('src', /hip-flexor-hold\/1.png$/);
 });
+
+test('step-up keeps the box in place on the way up and back', async ({page}, info) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const {openExerciseMedia} = await import('/src/exerciseMedia.js');
+    const {resolveExercise} = await import('/src/training.js');
+    openExerciseMedia(resolveExercise('do-pistol', 'stepup'));
+  });
+  const image = page.getByRole('dialog').locator('.motion-image');
+  const boxCenters = [];
+  for (const frame of [1, 2, 3, 2]) {
+    await expect(image).toHaveAttribute('src', 'assets/motion/stepup-db/' + frame + '.png');
+    await image.evaluate(img => img.decode());
+    const rect = await image.boundingBox();
+    boxCenters.push(rect.x + rect.width * [245, 221, 195][frame - 1] / 372);
+    await page.locator('.stepup-stage').screenshot({path: `test-results/previews/stepup-${frame}-${info.project.name}.png`});
+    await page.getByRole('button', {name:'Nächste Phase'}).click();
+  }
+  expect(Math.max(...boxCenters) - Math.min(...boxCenters)).toBeLessThan(2);
+});
