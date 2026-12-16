@@ -19,18 +19,31 @@ export function posterIdFor(exercise) {
 let closeCurrent = null;
 export function closeExerciseMedia() { closeCurrent?.(); }
 
+// Choose a recognisable pose within the exact animation used for playback.
+// Most lifts start in a neutral stance and show the working position in frame 3.
+const PREVIEW_FRAME = {
+  'stepup-db': 2, nordic: 2, 'neck-isometric': 1, 'easy-run': 1,
+  'shoulder-cars': 2, 'hip-9090': 1, 'wrist-rocks': 2, 'squat-pry': 1,
+  'cat-cow': 1, pogo: 2, 'explosive-pullup': 2, 'vertical-jump': 2,
+  'reverse-lunge-db': 2, 'db-overhead-press': 2, 'conditioning-example': 3,
+};
+
+export function previewFrameFor(motion) {
+  return PREVIEW_FRAME[motion.directory] ?? Math.min(3, motion.labels.length);
+}
+
 export function renderExerciseThumbnail(exercise, { wide = false } = {}) {
   const motion = motionFor(exercise);
   const action = motion ? 'Animation öffnen' : 'Übung ansehen';
   // Keep the exact movement available behind each cover, including offline.
   const photo = wide && exercise.id === 'mo-pullup';
-  const frames = () => motion ? motion.labels.slice(0, wide ? 3 : 1).map((_, i) =>
-    h('img', { src: `assets/motion/${motion.directory}/${i + 1}.png`, alt: '',
+  const illustration = () => motion
+    ? h('img', { src: `assets/motion/${motion.directory}/${previewFrameFor(motion)}.png`, alt: '',
       loading: wide ? 'eager' : 'lazy', width: '56', height: '64' })
-  ) : [typeIcon(iconFor(exercise), posterIdFor(exercise))];
+    : typeIcon(iconFor(exercise), posterIdFor(exercise));
   const preview = photo ? h('img', { src: 'assets/photos/pull-up.webp', alt: '',
     width: '1024', height: '576', fetchpriority: 'high',
-    onerror: event => { event.target.parentElement.classList.remove('has-photo'); event.target.replaceWith(...frames()); },
+    onerror: event => { event.target.parentElement.classList.remove('has-photo'); event.target.replaceWith(illustration()); },
   }) : null;
   const button = h('button', {
     type: 'button', class: 'exercise-thumbnail' + (motion ? ' has-motion' : '') + (wide ? ' wide-preview' : '') + (photo ? ' has-photo' : ''), 'data-exercise-id': exercise.id,
@@ -38,7 +51,7 @@ export function renderExerciseThumbnail(exercise, { wide = false } = {}) {
     title: motion ? 'Antippen und Bewegung ansehen' : 'Antippen für Bild und Technik',
     onclick: event => { event.preventDefault(); event.stopPropagation(); openExerciseMedia(exercise); },
   }, [
-    ...(photo ? [preview] : frames()),
+    preview || illustration(),
     h('span', { class: 'exercise-thumbnail-action', 'aria-hidden': 'true' }, navIcon(motion ? 'play' : 'next')),
   ]);
   return button;

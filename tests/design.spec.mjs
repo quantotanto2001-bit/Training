@@ -108,3 +108,65 @@ test('save bar uses the selected row, carries weights and controls rest', async 
   await button('Vorherige Übung').click();
   await expect(input(1, 'Gewicht')).toHaveValue('20');
 });
+
+test('each exercise and equipment variant shows one original pose from its own animation', async ({ page }, info) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Training ansehen' }).click();
+  const thumb = page.locator('.exercise-thumbnail[data-exercise-id="mo-splitsquat"] img');
+  await expect(thumb).toHaveAttribute('src', 'assets/motion/bulgarian/3.png');
+  await expect(thumb).toHaveCSS('filter', 'none');
+  await expect(thumb).toHaveCSS('mix-blend-mode', 'normal');
+  await page.getByRole('button', { name: /^Training beginnen/ }).click();
+  await page.getByRole('button', { name: '‹ Übersicht', exact: true }).click();
+  await page.getByRole('button', { name: /^Bulgarian Split Squat mit Kurzhanteln/ }).click();
+  const wide = page.locator('.wide-preview img');
+  await expect(wide).toHaveCount(1);
+  await expect(wide).toHaveAttribute('src', 'assets/motion/bulgarian/3.png');
+  await expect(wide).toHaveCSS('filter', 'none');
+  await expect(wide).toHaveCSS('object-fit', 'contain');
+  await wide.evaluate(img => img.decode());
+  await page.screenshot({path: `test-results/previews/illustration-${info.project.name}.png`});
+
+  // Keep a contact sheet of original frames for checking the poses and playback order.
+  const count = await page.evaluate(async () => {
+    const { PLAN, allExercises } = await import('/src/plan.js');
+    const { buildSessionPlan, timeOptions, alternativesFor, resolveExercise } = await import('/src/training.js');
+    const { renderExerciseThumbnail } = await import('/src/exerciseMedia.js');
+    const { motionFor } = await import('/src/motion.js');
+    const exercises = PLAN.flatMap(day => {
+      const plan = buildSessionPlan(day, timeOptions(day).at(-1));
+      return [...plan.exercises, ...plan.optional];
+    });
+    exercises.push(...allExercises().flatMap(ex => alternativesFor(ex.id).map(a => resolveExercise(ex.id, a.key))));
+    const byId = new Map(exercises.map(ex => [ex.id, ex]));
+    const seen = new Set();
+    const sheet = document.createElement('div');
+    sheet.id = 'contact-sheet';
+    for (const ex of byId.values()) {
+      const motion = motionFor(ex);
+      const button = renderExerciseThumbnail(ex);
+      const images = button.querySelectorAll('img');
+      const paths = motion.labels.map((_, i) => `assets/motion/${motion.directory}/${i + 1}.png`);
+      const frame = paths.indexOf(images[0]?.getAttribute('src'));
+      if (images.length !== 1 || frame < 0) throw new Error('Wrong illustration for ' + ex.id);
+      if (seen.has(motion.directory)) continue;
+      seen.add(motion.directory);
+      const row = document.createElement('div');
+      row.textContent = motion.directory + ' · ' + (frame + 1);
+      const strip = document.createElement('div');
+      for (const path of paths) {
+        const image = new Image(94, 95);
+        image.style.cssText = 'object-fit:contain;background:white';
+        image.src = path;
+        strip.append(image);
+      }
+      row.append(strip);
+      sheet.append(row);
+    }
+    document.body.replaceChildren(sheet);
+    await Promise.all([...sheet.querySelectorAll('img')].map(img => img.decode()));
+    return byId.size;
+  });
+  expect(count).toBe(67);
+  await page.locator('#contact-sheet').screenshot({path: `test-results/previews/poses-${info.project.name}.png`, scale: 'css'});
+});
