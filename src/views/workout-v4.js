@@ -276,7 +276,7 @@ export async function renderWorkout() {
       }, [navIcon('check'), 'Satz speichern']));
     } else {
       dock.appendChild(h('div', { class: 'workout-nav' }, [
-        previous, h('button', { class: 'btn ' + (completed(ex) ? 'btn-primary' : 'btn-tappable'), onclick: advance }, nextLabel),
+        previous, h('button', { class: 'btn ' + (completed(ex) ? 'btn-primary' : 'btn-tappable'), 'aria-label': nextLabel, onclick: advance }, nextLabel),
       ]));
     }
     if (!showFirst) box.appendChild(suggestionBox);

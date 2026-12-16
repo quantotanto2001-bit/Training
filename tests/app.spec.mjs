@@ -288,7 +288,7 @@ test('hold timer uses prescribed seconds, survives reload and never fabricates a
   await expect(card.getByRole('timer')).toHaveText('0:30');
   await card.getByRole('button',{name:'45 s starten',exact:true}).click();
   await expect(card.getByRole('timer')).toHaveText('0:45');
-  await expect.poll(()=>page.locator('.exercise-thumbnail img').evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+  await expect.poll(()=>page.locator('.exercise-thumbnail img').evaluateAll(images=>images.length===3&&images.every(el=>el.complete&&el.naturalWidth>0))).toBe(true);
   await page.screenshot({path:`test-results/previews/halte-timer-laufend-${info.project.name}.png`});
   await page.clock.runFor(2000);
   await expect(card.getByRole('timer')).toHaveText('0:43');
