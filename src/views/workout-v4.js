@@ -1,5 +1,5 @@
 import { renderExerciseThumbnail, closeExerciseMedia } from '../exerciseMedia.js';
-import { h, fmtRestRange, fmtMinSec } from '../ui.js';
+import { h, navIcon, fmtRestRange, fmtMinSec } from '../ui.js';
 import { PLAN, TYPES } from '../plan.js';
 import { getActiveSession, setActiveSession, clearActiveSession, getExerciseHistory, getAllSessionLogs, getExerciseNote, setExerciseNote, getSettings, saveSettings, uid } from '../db.js';
 import { getCurrentDay, completeCurrentDay } from '../state.js';
@@ -25,6 +25,15 @@ const suggestionHeading = status => ({
   hold: 'Position und Widerstand bestätigen', skill: 'Kontrollierte Versuche',
   cardio: 'Dauer und Intensität bestätigen', mobility: 'Kontrollierter Bewegungsumfang',
 })[status] || 'Vorschlag für heute';
+
+function exerciseSummary(ex) {
+  const dosage = prescription(ex).replace(/^(\d+) × /, (_, count) => count + (count === '1' ? ' Satz · ' : ' Sätze · '));
+  if (!ex.restSec) return dosage;
+  const { min, max = min } = ex.restSec;
+  const minutes = min === max ? min / 60 : `${min / 60}–${max / 60}`;
+  const pause = min % 60 === 0 && max % 60 === 0 ? minutes + ' Min' : fmtRestRange(ex.restSec);
+  return `${dosage} · ${pause} Pause`;
+}
 
 export async function renderWorkout() {
   let active = await getActiveSession();
@@ -171,10 +180,20 @@ export async function renderWorkout() {
     const history = historicalLoads(ex, await getExerciseHistory(ex.id, entry.setup), note.legacyWeightConventions?.[entry.setup]);
     const last = history[0] || null;
     const suggestion = progressionFor(ex, last, note.increment, history);
-    const box = h('div', { class: 'view' }, [h('div', { class: 'workout-header-row' }, [
-      h('button', { class: 'btn-icon back-chevron', onclick: async () => { mode = 'overview'; await render(); } }, '‹ Übersicht'),
-      h('span', { class: 'muted small' }, `${stepIndex + 1} / ${exercises().length}`), h('button', { class: 'btn btn-ghost btn-small', onclick: pause }, 'Pausieren'),
-    ]), h('div', { class: 'exercise-heading exercise-heading-media' }, [renderExerciseThumbnail(presentedExercise(ex)), h('div', {}, [h('h2', {}, entry.substituteName || exerciseTitle(ex)), h('p', { class: 'exercise-prescription' }, prescription(ex)), ...(ex.restSec ? [h('p', { class: 'muted small' }, 'Satzpause ' + fmtRestRange(ex.restSec))] : [])])])]);
+    const box = h('div', { class: 'view exercise-screen' }, [
+      h('div', { class: 'workout-header-row' }, [
+        h('button', { class: 'btn-icon', 'aria-label': '‹ Übersicht', onclick: async () => {
+          mode = 'overview'; await render(); window.scrollTo(0, 0);
+        } }, navIcon('back')),
+        h('span', {}, `Übung ${stepIndex + 1} von ${exercises().length}`),
+        h('button', { class: 'btn-icon', 'aria-label': 'Pausieren', onclick: pause }, navIcon('pause')),
+      ]),
+      renderExerciseThumbnail(presentedExercise(ex), { wide: true }),
+      h('div', { class: 'exercise-heading' }, [
+        h('h2', {}, entry.substituteName || exerciseTitle(ex)),
+        h('p', { class: 'exercise-prescription' }, exerciseSummary(ex)),
+      ]),
+    ]);
     const suggestionBox = h('section', { class: 'today-suggestion', 'aria-label': 'Vorschlag für heute' }, [h('p', { class: 'suggestion-heading' }, suggestionHeading(suggestion.status)), ...(suggestion.suggestedWeight != null ? [h('button', { class: 'btn btn-tappable btn-small', onclick: async () => {
       for (let i = 0; i < plannedSets(ex); i++) if (!work(entry).some(s => s.slotIndex === i)) entry.drafts[i] = { ...entry.drafts[i], weightKg: suggestion.suggestedWeight };
       await persist(); await render();
@@ -200,7 +219,9 @@ export async function renderWorkout() {
       await persist(); await render();
     } }, `Heute ${suggestion.suggestedSets} Sätze testen`));
     suggestionBox.appendChild(suggestionDetails);
-    box.appendChild(suggestionBox);
+    // Actionable changes belong above the inputs. Keep routine tips below them.
+    const showFirst = !ex.sets || !['keep', 'no-data', 'mobility', 'hold', 'quality', 'skill'].includes(suggestion.status);
+    if (showFirst) box.appendChild(suggestionBox);
     const dock = h('div', { class: 'workout-dock', 'aria-label': 'Trainingssteuerung' });
     if (ex.holdSec || holdTimer.total > 0) {
       box.appendChild(renderHoldTimer(ex, holdTimer, () => holdTimer.completed, seconds => {
@@ -209,17 +230,56 @@ export async function renderWorkout() {
       }));
     }
     const timerHost = h('div', { class: 'rest-timer-host' }); dock.appendChild(timerHost);
+    // Keep controls mounted between ticks so tapping or tabbing never loses focus.
+    const digits = h('span', { class: 'timer-digits', role: 'timer' });
+    const pauseTimer = h('button', { class: 'btn-icon', onclick: () => timer.togglePause() });
+    const timerRow = h('div', { class: 'rest-row' }, [
+      h('span', { class: 'rest-label' }, [navIcon('timer'), h('span', {}, timer.ownerId && timer.ownerId !== ex.id ? 'Vorige Übung' : 'Satzpause')]),
+      digits,
+      h('button', { class: 'btn add-time', onclick: () => timer.extend(30) }, '+30 s'),
+      pauseTimer,
+      h('button', { class: 'btn-icon', 'aria-label': 'Satzpause beenden', onclick: () => timer.skip() }, navIcon('stop')),
+    ]);
+    const timerFinished = h('div', { class: 'timer-completed', role: 'status' }, [
+      h('span', {}, 'Satzpause abgelaufen'),
+      h('button', { class: 'link-small link-button', onclick: () => timer.skip() }, 'Schließen'),
+    ]);
     const updateTimer = () => {
-      wrap.dataset.timerActive = String(timer.total > 0 || !!timer.completed);
-      timerHost.replaceChildren();
-      if (timer.completed) { timerHost.appendChild(h('div', { class: 'timer-completed', role: 'status' }, [h('span', {}, 'Satzpause abgelaufen'), h('button', { class: 'link-small link-button', onclick: () => timer.skip() }, 'Schließen')])); return; }
-      if (timer.total <= 0) return;
-      timerHost.appendChild(h('div', { class: 'compact-timer' }, [h('div', {}, [h('span', { class: 'card-label' }, timer.ownerId === ex.id ? 'Satzpause' : 'Pause · vorherige Übung'), h('div', { class: 'timer-digits', role: 'timer' }, fmtMinSec(timer.remaining))]),
-        h('div', { class: 'timer-actions' }, [h('button', { class: 'btn btn-small', onclick: () => timer.extend(30) }, '+30 s'), h('button', { class: 'btn btn-small', onclick: () => timer.togglePause() }, timer.running ? 'Anhalten' : 'Weiter'), h('button', { class: 'link-small link-button', onclick: () => timer.skip() }, 'Beenden')]) ]));
+      const current = timer.completed ? timerFinished : timer.total > 0 ? timerRow : null;
+      if (timerHost.firstChild !== current) timerHost.replaceChildren(...(current ? [current] : []));
+      wrap.dataset.timerActive = String(!!current);
+      if (current !== timerRow) return;
+      digits.textContent = fmtMinSec(timer.remaining).padStart(5, '0');
+      const action = timer.running ? 'Satzpause anhalten' : 'Satzpause fortsetzen';
+      if (pauseTimer.getAttribute('aria-label') !== action) {
+        pauseTimer.setAttribute('aria-label', action);
+        pauseTimer.replaceChildren(navIcon(timer.running ? 'pause' : 'play'));
+      }
     };
     timer.onTick = updateTimer; updateTimer();
     const onSave = async logged => { if (logged === true) prepareHoldSound(); await persist(); if (logged === true && (holdTimer.ownerId === ex.id || holdTimer.completed?.ownerId === ex.id)) holdTimer.skip(); if (logged === true && ex.restSec) timer.start(restSeconds(ex), ex.id); else if (logged === false && timer.ownerId === ex.id) timer.skip(); await render(); };
-    box.appendChild(ex.sets ? setTable(ex, entry, last, onSave, saveDraft) : singleForm(ex, entry, last, onSave, saveDraft));
+    const form = ex.sets ? setTable(ex, entry, last, onSave, saveDraft) : singleForm(ex, entry, last, onSave, saveDraft);
+    box.appendChild(form);
+    const previous = h('button', { class: 'btn-icon', 'aria-label': 'Vorherige Übung',
+      disabled: stepIndex === 0 ? '' : null, onclick: () => show(stepIndex - 1) }, navIcon('back'));
+    const atEnd = stepIndex === exercises().length - 1;
+    const advance = () => atEnd ? finish() : show(stepIndex + 1);
+    const nextLabel = atEnd ? 'Einheit abschließen' : 'Nächste Übung';
+    const currentSave = () => form.querySelector('.set-table-row-current .set-check-btn');
+    if (currentSave()) {
+      // The dock and row buttons share validation, persistence and undo behavior.
+      form.querySelector('.set-actions').append(previous, h('button', {
+        class: 'btn-icon', 'aria-label': nextLabel, onclick: advance,
+      }, navIcon(atEnd ? 'check' : 'next')));
+      dock.appendChild(h('button', { class: 'btn btn-primary btn-noarrow save-current',
+        onclick: () => currentSave()?.click(),
+      }, [navIcon('check'), 'Satz speichern']));
+    } else {
+      dock.appendChild(h('div', { class: 'workout-nav' }, [
+        previous, h('button', { class: 'btn ' + (completed(ex) ? 'btn-primary' : 'btn-tappable'), onclick: advance }, nextLabel),
+      ]));
+    }
+    if (!showFirst) box.appendChild(suggestionBox);
     if (completed(ex) && ex.type === TYPES.STRENGTH) {
       const next = progressionFor(ex, { sets: entry.sets, plannedSets: entry.plannedSets, status: 'completed', rirReliable: true, feedback: entry.feedback, quality: entry.quality }, note.increment);
       const title = next.status === 'increase' ? (next.suggestedWeight != null ? `Nächstes Mal: ${loadText(ex, next.suggestedWeight)} versuchen` : 'Nächstes Mal: Gewicht erhöhen') : next.status === 'difficulty' ? 'Ziel erreicht · Schwierigkeit prüfen' : 'Nächstes Mal: Gewicht bestätigen';
@@ -228,7 +288,6 @@ export async function renderWorkout() {
     if (completed(ex) && (ex.type === TYPES.POWER || ex.type === TYPES.SKILL)) {
       box.appendChild(detail('Bewegungsqualität · optional', [h('p', { class: 'muted small' }, 'Wiederholungen allein zeigen bei Schnellkraft und Fertigkeiten nicht die Qualität.'), h('div', { class: 'feedback-options' }, [['clean', 'Sauber'], ['loss', 'Qualität ließ nach']].map(([value, label]) => h('button', { class: 'feedback-chip' + (entry.quality === value ? ' selected' : ''), 'aria-pressed': String(entry.quality === value), onclick: async () => { entry.quality = entry.quality === value ? null : value; await persist(); await render(); } }, label)))]));
     }
-    dock.appendChild(h('div', { class: 'workout-nav' }, [h('button', { class: 'btn btn-ghost', disabled: stepIndex === 0 ? '' : null, onclick: () => show(stepIndex - 1) }, '← Zurück'), h('button', { class: 'btn ' + (completed(ex) ? 'btn-primary' : 'btn-tappable'), onclick: () => stepIndex < exercises().length - 1 ? show(stepIndex + 1) : finish() }, stepIndex < exercises().length - 1 ? 'Nächste Übung' : 'Einheit abschließen')]));
     box.appendChild(dock);
     clockLabel = h('p', { class: 'muted small workout-clock' }, clockText());
     box.appendChild(detail('Zeitbudget ändern', [clockLabel, timeControls(), ...(active.planSnapshot.warning ? [h('p', { class: 'hint-box small' }, active.planSnapshot.warning)] : [])]));
@@ -290,19 +349,24 @@ function setTable(ex, entry, last, onSave, saveDraft) {
   const spec = loadSpec(ex), hasWeight = !!spec;
   const hasReps = !!ex.reps, hasHold = !!ex.holdSec;
   const sideCount = ex.perSide ? 2 : 1;
-  const style = `grid-template-columns: 26px repeat(${Number(hasWeight) + (Number(hasReps) + Number(hasHold)) * sideCount}, minmax(0, 1fr)) 76px`;
+  const style = `--fields: ${Number(hasWeight) + (Number(hasReps) + Number(hasHold)) * sideCount}`;
   const help = detail(spec ? spec.label : 'Links und rechts', [...(spec ? [h('p', { class: 'muted small' }, spec.hint)] : []), ...(ex.perSide ? [h('p', { class: 'muted small' }, 'Links und rechts getrennt eintragen. Mit der schwächeren Seite beginnen; für Gewichtsvorschläge zählt der kleinere Wert.')] : [])]);
   help.classList.add('weight-convention');
-  if (spec || ex.perSide) wrap.appendChild(help);
+  const weightHeader = spec?.kind === 'added' ? 'Zusatz-kg' : spec?.short;
+  if (spec?.required || ex.perSide) wrap.appendChild(help);
   const targetHeader = (label, range) => h('span', {}, [h('span', {}, label), h('small', { class: 'set-target' }, `${range.min}–${range.max}`)]);
-  wrap.appendChild(h('div', { class: 'set-table-header', style }, [h('span', {}, 'Satz'), ...(hasWeight ? [h('span', {}, 'kg')] : []), ...(hasReps ? (ex.perSide ? ['Links', 'Rechts'] : ['Wdh.']).map(label => targetHeader(label, ex.reps)) : []), ...(hasHold ? (ex.perSide ? ['Links', 'Rechts'] : ['Sek.']).map(label => targetHeader(label, ex.holdSec)) : []), h('span', {}, '')]));
+  wrap.appendChild(h('div', { class: 'set-table-header', style }, [h('span', {}, 'Satz'), ...(hasWeight ? [h('span', {}, weightHeader)] : []), ...(hasReps ? (ex.perSide ? ['Links', 'Rechts'] : ['Wdh.']).map(label => targetHeader(label, ex.reps)) : []), ...(hasHold ? (ex.perSide ? ['Links', 'Rechts'] : ['Sek.']).map(label => targetHeader(label, ex.holdSec)) : []), h('span', {}, '')]));
   const rows = work(entry), defaults = setDefaults(ex, rows, last), allDetails = [];
-  const nextSlot = Array.from({ length: plannedSets(ex) }, (_, i) => i).find(i => !rows.some(s => s.slotIndex === i));
   const count = Math.max(plannedSets(ex) + (entry.extraSets || 0), ...rows.map(s => (s.slotIndex ?? 0) + 1));
+  const nextSlot = Array.from({ length: count }, (_, i) => i).find(i => !rows.some(s => s.slotIndex === i));
   for (let i = 0; i < count; i++) {
     const logged = rows.find(s => s.slotIndex === i), draft = entry.drafts[i] ||= {}, values = logged || { ...defaults, ...draft };
     if (ex.directions && i % ex.sets === 0) wrap.appendChild(h('p', { class: 'direction-label' }, ex.directions[Math.floor(i / ex.sets)] || 'Zusatz'));
     const row = h('div', { class: 'set-table-row' + (logged ? ' set-table-row-done' : i === nextSlot ? ' set-table-row-current' : ''), style }, [h('span', { class: 'set-table-index' }, String(i + 1))]);
+    if (!logged) row.addEventListener('focusin', () => {
+      wrap.querySelector('.set-table-row-current')?.classList.remove('set-table-row-current');
+      row.classList.add('set-table-row-current');
+    });
     const fields = {};
     function add(key, label, step, placeholder) {
       const el = h('input', { type: 'number', min: '0', step, inputmode: step === '1' ? 'numeric' : 'decimal', value: values[key] ?? '', placeholder, 'aria-label': `Satz ${i + 1} ${label}`, disabled: logged ? '' : null });
@@ -324,10 +388,12 @@ function setTable(ex, entry, last, onSave, saveDraft) {
       if (logged) { entry.drafts[i] = { ...logged }; entry.sets = entry.sets.filter(s => s !== logged); await onSave(false); return; }
       const next = Object.fromEntries(Object.entries(fields).map(([key, el]) => [key, num(el)]));
       const issue = validateSet(ex, next);
-      if (issue) { error.textContent = issue; error.hidden = false; return; }
+      if (issue) { error.textContent = issue; error.hidden = false; error.scrollIntoView({ block: 'center' }); return; }
       entry.sets.push({ ...next, ...(spec ? { weightConvention: spec.kind } : {}), rir: ex.type === TYPES.STRENGTH ? draft.rir || null : null, rirSource: draft.rir ? 'explicit' : null, technikverlust: !!draft.technikverlust, effort: draft.effort || null, resistance: draft.resistance || defaults.resistance || null, direction: ex.directions?.[Math.floor(i / ex.sets)] || null, slotIndex: i, isWarmup: false, loggedAt: new Date().toISOString() });
       delete entry.drafts[i]; await onSave(true);
-    } }, logged ? '✓ Ändern' : 'Speichern'));
+    }, title: logged ? 'Satz ändern' : 'Satz speichern' }, [
+      h('span', { class: 'set-circle' }, logged ? navIcon('check') : []),
+    ]));
     wrap.append(row, error);
     if (!logged) {
       const extras = [h('label', { class: 'field field-checkbox' }, [h('input', { type: 'checkbox', checked: draft.technikverlust ? '' : null, onchange: e => { draft.technikverlust = e.target.checked; saveDraft(); } }), h('span', {}, 'Ausführung / Bewegungsumfang ließ nach')])];
@@ -336,9 +402,15 @@ function setTable(ex, entry, last, onSave, saveDraft) {
       allDetails.push(h('div', { class: 'set-extra-fields' }, [h('p', { class: 'card-label' }, `Satz ${i + 1}`), ...extras]));
     }
   }
-  wrap.appendChild(h('p', { class: 'set-completion muted small' }, `${rows.length} von ${plannedSets(ex)} Arbeitssätzen gespeichert`));
+  const actions = h('div', { class: 'set-actions' });
+  if (!ex.directions) actions.appendChild(h('button', { class: 'link-small link-button', onclick: async () => {
+    entry.extraSets = (entry.extraSets || 0) + 1;
+    await onSave(null);
+  } }, [navIcon('plus'), 'Satz hinzufügen']));
+  wrap.appendChild(actions);
+  wrap.appendChild(h('p', { class: 'sr-only', role: 'status' }, `${rows.length} von ${plannedSets(ex)} Arbeitssätzen gespeichert`));
+  if (spec && !spec.required && !ex.perSide) wrap.appendChild(help);
   if (allDetails.length) wrap.appendChild(detail(ex.tracking === 'neck' ? 'Widerstand und Anstrengung · optional' : ex.type === TYPES.STRENGTH ? 'Technik und RIR · optional' : 'Technikdetails · optional', allDetails));
-  if (!ex.directions) wrap.appendChild(h('button', { class: 'link-small link-button', onclick: async () => { entry.extraSets = (entry.extraSets || 0) + 1; await onSave(null); } }, '+ Zusätzlicher Satz'));
   return wrap;
 }
 function singleForm(ex, entry, last, onSave, saveDraft) {

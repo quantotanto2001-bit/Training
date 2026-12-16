@@ -1,8 +1,10 @@
-const CACHE_NAME = 'universal-athlete-v4-design-2';
+const CACHE_NAME = 'universal-athlete-v4-3-lime-1';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
+  './assets/photos/strength.webp',
+  './assets/photos/pull-up.webp',
   './manifest.webmanifest',
   './src/app.js',
   './src/ui.js',

@@ -1,6 +1,6 @@
 import { buildSessionPlan, defaultMinutes, timeOptions, sessionExercises, plannedSets, remainingSeconds } from '../training.js';
-import { h, typeIcon } from '../ui.js';
-import { PLAN, estimateDurationMin, iconFor } from '../plan.js';
+import { h, navIcon } from '../ui.js';
+import { PLAN, estimateDurationMin } from '../plan.js';
 import { getCurrentDay, getCurrentProgramState, getRecoveryHint, skipCurrentDay } from '../state.js';
 import { getActiveSession, clearActiveSession, getSettings, saveSettings, getAllSessionLogs } from '../db.js';
 import { timingSettings, activeMilliseconds } from '../sessionClock.js';
@@ -18,6 +18,7 @@ export async function renderHome() {
   const wrap = h('div', { class: 'view home-view' });
   wrap.appendChild(h('div', { class: 'header' }, [
     h('h1', {}, 'Hallo, Jona'),
+    h('a', { class: 'calendar-link', href: '#/history', 'aria-label': 'Trainingskalender' }, navIcon('history')),
   ]));
 
   const overlayHost = h('div', {});
@@ -29,81 +30,78 @@ export async function renderHome() {
   const exCount = todayExercises.length;
   const durationMin = planned.estimatedMinutes || estimateDurationMin(day);
 
-  wrap.appendChild(h('p', { class: 'section-title' }, active ? active.clock?.paused ? 'Training pausiert' : 'Training läuft' : 'Heute'));
+  const units = `${exCount} ${exCount === 1 ? 'Übung' : 'Übungen'}`;
+  const done = todayExercises.filter(ex =>
+    active?.entries?.[ex.id]?.sets?.filter(s => !s.isWarmup).length >= plannedSets(ex)
+  ).length;
+
+  if (!active) {
+    wrap.appendChild(h('div', { class: 'time-picker' }, [
+      h('p', { class: 'section-title' }, 'Deine Zeit'),
+      h('div', { class: 'time-options', role: 'group', 'aria-label': 'Zeit inklusive Aufwärmen und Satzpausen' },
+        timeOptions(day).map(min => h('button', {
+          class: 'time-option' + (planned.budgetMinutes === min ? ' selected' : ''),
+          'aria-pressed': String(planned.budgetMinutes === min),
+          onclick: async () => {
+            await saveSettings({ [day.isFullBody ? 'strengthMinutes' : 'otherMinutes']: min });
+            navigate('#/');
+          },
+        }, `${min} Min`))),
+      planned.warning ? h('p', { class: 'hint-box small' }, planned.warning) : null,
+    ]));
+  }
+  const action = active
+    ? h('a', { href: '#/workout', class: 'btn btn-primary btn-block btn-noarrow' }, ['Training fortsetzen', navIcon('arrow')])
+    : h('button', { class: 'btn btn-primary btn-block btn-noarrow', onclick: onStartClick }, ['Training ansehen', navIcon('arrow')]);
+  wrap.appendChild(h('section', { class: 'today-card' }, [
+    h('img', { class: 'today-photo', src: 'assets/photos/strength.webp', alt: '', fetchpriority: 'high' }),
+    h('div', { class: 'today-cycle' }, [
+      h('p', {}, active ? active.clock?.paused ? 'Training pausiert' : 'Training läuft'
+        : `Zyklus ${programState.currentCycle} · Einheit ${day.order + 1} von ${PLAN.length}`),
+      h('div', { class: 'cycle-segments', 'aria-hidden': 'true' },
+        (active ? todayExercises : PLAN).map((_, i) => h('span', { class: i < (active ? done : day.order + 1) ? 'lit' : '' }))),
+    ]),
+    h('div', { class: 'today-info' }, [
+      h('h2', {}, dayTitle(day)), h('p', { class: 'today-subtitle' }, daySubtitle(day)),
+      h('p', { class: 'today-stat' }, [navIcon('clock'), active?.clock
+        ? `${Math.floor(activeMilliseconds(active) / 60000)} Min aktiv · noch ca. ${Math.ceil(remainingSeconds(active, day) / 60)} Min`
+        : `${durationMin} Min`]),
+      h('p', { class: 'today-stat' }, [navIcon(day.isFullBody ? 'dumbbell' : 'run'), active ? `${done} von ${units} erledigt` : units]),
+    ]),
+    action,
+  ]));
 
   if (active) {
-    const doneCount = todayExercises.filter((exx) => {
-      const e = active.entries && active.entries[exx.id];
-      return e && e.sets && e.sets.filter((s) => !s.isWarmup).length >= plannedSets(exx);
-    }).length;
-    const pct = exCount ? Math.round((doneCount / exCount) * 100) : 0;
-    wrap.appendChild(h('div', { class: 'card today-card' }, [
-      h('div', { class: 'today-card-head' }, [
-        h('div', { class: 'exercise-icon-badge today-icon' }, typeIcon(iconFor(day.blocks[0].exercises[0]), day.blocks[0].exercises[0].id)),
-        h('div', {}, [
-          h('h2', {}, dayTitle(day)),
-          h('p', { class: 'today-subtitle' }, daySubtitle(day)),
-          h('p', { class: 'muted small' }, active.clock ? `${Math.floor(activeMilliseconds(active) / 60000)} Min aktiv · noch ca. ${Math.ceil(remainingSeconds(active, day) / 60)} Min` : `ca. ${durationMin} Min · ${exCount} Übungen`),
-        ]),
-      ]),
-      h('div', { class: 'progress-track' }, [h('div', { class: 'progress-fill', style: `width:${pct}%` })]),
-      h('p', { class: 'muted small' }, `${doneCount} von ${exCount} Übungen erledigt`),
-      h('a', { href: '#/workout', class: 'btn btn-primary btn-block' }, 'Training fortsetzen'),
-      h('button', {
-        class: 'link-small link-button',
-        onclick: async () => {
-          if (!window.confirm('Laufendes Training verwerfen? Bisherige Einträge dieser Einheit gehen verloren, der Trainingstag bleibt derselbe.')) return;
-          await clearActiveSession();
-          navigate('#/');
-        },
-      }, 'Training verwerfen'),
-    ]));
+    wrap.appendChild(h('button', {
+      class: 'link-small link-button secondary-home-action',
+      onclick: async () => {
+        if (!window.confirm('Laufendes Training verwerfen? Bisherige Einträge dieser Einheit gehen verloren, der Trainingstag bleibt derselbe.')) return;
+        await clearActiveSession();
+        navigate('#/');
+      },
+    }, 'Training verwerfen'));
     return wrap;
   }
 
-  wrap.appendChild(h('div', { class: 'time-picker' }, [
-    h('p', { class: 'section-title' }, 'Deine Zeit'),
-    h('div', { class: 'time-options' }, timeOptions(day).map(min => h('button', {
-      class: 'time-option' + (planned.budgetMinutes === min ? ' selected' : ''),
-      'aria-pressed': String(planned.budgetMinutes === min),
-      onclick: async () => { await saveSettings({ [day.isFullBody ? 'strengthMinutes' : 'otherMinutes']: min }); navigate('#/'); },
-    }, `${min} Min`))),
-    h('p', { class: 'muted small' }, 'Inklusive Aufwärmen und Satzpausen.'),
-    planned.warning ? h('p', { class: 'hint-box small' }, planned.warning) : null,
-  ]));
-
-  wrap.appendChild(h('div', { class: 'card today-card' }, [
-    h('div', { class: 'today-card-head' }, [
-      h('div', { class: 'exercise-icon-badge today-icon' }, typeIcon(iconFor(day.blocks[0].exercises[0]), day.blocks[0].exercises[0].id)),
-      h('div', {}, [
-        h('h2', {}, dayTitle(day)),
-        h('p', { class: 'today-subtitle' }, daySubtitle(day)),
-        h('p', { class: 'muted small' }, `ca. ${durationMin} Min · ${exCount} Übungen`),
-      ]),
+  const upcoming = [1, 2].map(offset => PLAN[(day.order + offset) % PLAN.length]);
+  wrap.appendChild(h('section', { class: 'upcoming-card' }, [
+    h('div', { class: 'upcoming-heading' }, [
+      h('h2', {}, 'Als Nächstes'),
+      h('a', { href: '#/plan', class: 'link-small' }, ['Zum Plan', navIcon('next')]),
     ]),
-    h('div', { class: 'progress-track' }, [h('div', { class: 'progress-fill', style: 'width:0%' })]),
-    h('p', { class: 'today-cycle muted small' }, `Einheit ${day.order + 1} von ${PLAN.length} · Zyklus ${programState.currentCycle}`),
-    h('button', { class: 'btn btn-primary btn-block', onclick: onStartClick }, 'Training ansehen & starten'),
-    h('div', { class: 'next-card-links' }, [
-      h('a', { href: '#/plan', class: 'link-small' }, 'Plan ansehen'),
-      h('button', { class: 'link-small link-button', onclick: onSkipClick }, 'Einheit überspringen'),
-    ]),
+    ...upcoming.map(d => {
+      const preview = buildSessionPlan(d, defaultMinutes(d, settings), settings);
+      return h('a', { href: '#/plan/' + d.id, class: 'upcoming-row' }, [
+        h('span', { class: 'upcoming-icon' }, navIcon(d.isFullBody ? 'dumbbell' : 'run')),
+        h('div', { class: 'workout-exercise-row-main' }, [
+          h('div', { class: 'exercise-name' }, dayTitle(d)),
+          h('div', { class: 'muted small' }, `${preview.estimatedMinutes} Min · ${preview.exercises.length} Übungen`),
+        ]),
+        navIcon('next'),
+      ]);
+    }),
   ]));
-
-  const upcoming = [1, 2].map((offset) => PLAN[(day.order + offset) % PLAN.length]);
-  wrap.appendChild(h('p', { class: 'section-title' }, 'Als Nächstes'));
-  wrap.appendChild(h('div', { class: 'card upcoming-card' }, upcoming.map((d) => {
-    const preview = buildSessionPlan(d, defaultMinutes(d, settings), settings);
-    const dCount = preview.exercises.length;
-    return h('a', { href: '#/plan', class: 'upcoming-row' }, [
-      h('span', { class: 'upcoming-number', 'aria-hidden': 'true' }, String(d.order + 1).padStart(2, '0')),
-      h('div', { class: 'workout-exercise-row-main' }, [
-        h('div', { class: 'exercise-name' }, dayTitle(d)),
-        h('div', { class: 'muted small' }, `ca. ${preview.estimatedMinutes} Min · ${dCount} Übungen`),
-      ]),
-      h('span', { class: 'chevron' }, '›'),
-    ]);
-  })));
+  wrap.appendChild(h('button', { class: 'link-small link-button secondary-home-action', onclick: onSkipClick }, 'Einheit überspringen'));
 
   async function onStartClick() {
     const hint = await getRecoveryHint(day);
@@ -138,7 +136,7 @@ export async function renderHome() {
 
     overlayHost.appendChild(h('div', { class: 'overlay-backdrop' }, [
       h('div', { class: 'overlay-card' }, [
-        h('h3', {}, `${day.name} wirklich überspringen?`),
+        h('h3', {}, `${dayTitle(day)} wirklich überspringen?`),
         h('p', { class: 'muted small' }, 'Grund (optional):'),
         reasonList,
         h('div', { class: 'overlay-actions' }, [

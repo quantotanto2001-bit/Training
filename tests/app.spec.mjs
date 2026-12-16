@@ -10,7 +10,7 @@ async function open(page) {
   await expect(page.getByRole('heading', {name:'Hallo, Jona'})).toBeVisible();
 }
 async function start(page) {
-  await page.getByRole('button',{name:'Training ansehen & starten'}).click();
+  await page.getByRole('button',{name:'Training ansehen'}).click();
   await page.getByRole('button',{name:/^Training beginnen/}).click();
   await expect(page.getByLabel('Satz 1 Wiederholungen',{exact:true})).toBeVisible();
 }
@@ -117,7 +117,7 @@ test('finish is atomic and idempotent, and malformed import leaves original data
 });
 
 test('thumbnail opens RDL without starting a workout, plays, pauses and returns focus',async({page},info)=>{
-  await open(page);await page.getByRole('button',{name:'Training ansehen & starten'}).click();
+  await open(page);await page.getByRole('button',{name:'Training ansehen'}).click();
   const thumbnail=page.getByRole('button',{name:'Animation öffnen: RDL mit Kurzhanteln',exact:true});
   await thumbnail.click();
   const dialog=page.getByRole('dialog',{name:'RDL mit Kurzhanteln',exact:true});
@@ -155,7 +155,7 @@ test('thumbnail opens RDL without starting a workout, plays, pauses and returns 
 });
 
 test('all plan rows and equipment variants have playable animations',async({page},info)=>{
-  await open(page);await page.getByRole('link',{name:'Plan ansehen',exact:true}).click();
+  await open(page);await page.getByRole('link',{name:'Zum Plan',exact:true}).click();
   const counts=await page.evaluate(async()=>{
     const {PLAN}=await import('/src/plan.js'),{buildSessionPlan,defaultMinutes}=await import('/src/training.js');
     return PLAN.reduce((sum,day)=>{const p=buildSessionPlan(day,defaultMinutes(day));return sum+p.exercises.length+p.optional.length;},0);
@@ -183,7 +183,7 @@ test('all plan rows and equipment variants have playable animations',async({page
 
 test('four neck directions are individually controllable with reduced motion',async({page},info)=>{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await open(page);await page.getByRole('button',{name:'Training ansehen & starten'}).click();
+  await open(page);await page.getByRole('button',{name:'Training ansehen'}).click();
   await page.getByText('Weitere Übungen bei Bedarf',{exact:true}).click();
   const thumbnail=page.locator('.exercise-thumbnail[data-exercise-id="mo-neck"]');
   await thumbnail.click();
@@ -207,7 +207,7 @@ test.describe('offline installation',()=>{
     // WebKit's emulated offline flag rejects even literal worker responses:
     // https://github.com/microsoft/playwright/issues/42775
     // Stop this test's own origin instead, and require a real worker response.
-    const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png','.gif':'image/gif'};
+    const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png','.gif':'image/gif','.webp':'image/webp'};
     const server=createServer(async(req,res)=>{
       const name=new URL(req.url,'http://localhost').pathname;
       const file=join(process.cwd(),name==='/'?'index.html':name);
@@ -240,8 +240,14 @@ test.describe('offline installation',()=>{
       });
       const response=await page.reload();
       expect(response.fromServiceWorker()).toBe(true);
+      await page.locator('.today-photo').evaluate(image => image.decode());
+      await page.evaluate(async () => {
+        const image = new Image();
+        image.src = 'assets/photos/pull-up.webp';
+        await image.decode();
+      });
       await expect(page.getByRole('heading',{name:'Hallo, Jona'})).toBeVisible();
-      await page.getByRole('button',{name:'Training ansehen & starten'}).click();
+      await page.getByRole('button',{name:'Training ansehen'}).click();
       await page.getByRole('button',{name:'Animation öffnen: RDL mit Kurzhanteln',exact:true}).click();
       await expect.poll(()=>page.locator('.motion-image').evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
       await page.getByRole('button',{name:'Nächste Phase',exact:true}).click();
@@ -321,7 +327,7 @@ test('loaded exercises require kg and save an explicit convention with clear but
   await expect(page.getByRole('alert')).toContainText('Bitte das Gewicht');
   await page.getByLabel('Satz 1 Gewicht',{exact:true}).fill('10');
   await page.getByRole('button',{name:'Satz 1 speichern',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Satz 1 wieder öffnen',exact:true})).toHaveText('✓ Ändern');
+  await expect(page.getByRole('button',{name:'Satz 1 wieder öffnen',exact:true})).toHaveAttribute('title','Satz ändern');
   const set=await page.evaluate(async()=>(await (await import('/src/db.js')).getActiveSession()).entries['do-bench~db'].sets[0]);
   expect(set.weightKg).toBe(10);expect(set.weightConvention).toBe('per-dumbbell');
   await expect(page.getByRole('region',{name:'Vorschlag für heute',exact:true})).toBeVisible();

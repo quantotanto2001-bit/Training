@@ -1,4 +1,4 @@
-import { h, typeIcon, openVideoModal } from './ui.js';
+import { h, navIcon, typeIcon, openVideoModal } from './ui.js';
 import { iconFor } from './plan.js';
 import { motionFor, renderMotion } from './motion.js';
 import { currentExerciseMedia } from './training.js';
@@ -19,18 +19,27 @@ export function posterIdFor(exercise) {
 let closeCurrent = null;
 export function closeExerciseMedia() { closeCurrent?.(); }
 
-export function renderExerciseThumbnail(exercise) {
+export function renderExerciseThumbnail(exercise, { wide = false } = {}) {
   const motion = motionFor(exercise);
   const action = motion ? 'Animation öffnen' : 'Übung ansehen';
+  // Keep the exact movement available behind each cover, including offline.
+  const photo = wide && exercise.id === 'mo-pullup';
+  const frames = () => motion ? motion.labels.slice(0, wide ? 3 : 1).map((_, i) =>
+    h('img', { src: `assets/motion/${motion.directory}/${i + 1}.png`, alt: '',
+      loading: wide ? 'eager' : 'lazy', width: '56', height: '64' })
+  ) : [typeIcon(iconFor(exercise), posterIdFor(exercise))];
+  const preview = photo ? h('img', { src: 'assets/photos/pull-up.webp', alt: '',
+    width: '1024', height: '576', fetchpriority: 'high',
+    onerror: event => { event.target.parentElement.classList.remove('has-photo'); event.target.replaceWith(...frames()); },
+  }) : null;
   const button = h('button', {
-    type: 'button', class: 'exercise-thumbnail' + (motion ? ' has-motion' : ''), 'data-exercise-id': exercise.id,
+    type: 'button', class: 'exercise-thumbnail' + (motion ? ' has-motion' : '') + (wide ? ' wide-preview' : '') + (photo ? ' has-photo' : ''), 'data-exercise-id': exercise.id,
     'aria-label': `${action}: ${exercise.name}`, 'aria-haspopup': 'dialog',
     title: motion ? 'Antippen und Bewegung ansehen' : 'Antippen für Bild und Technik',
     onclick: event => { event.preventDefault(); event.stopPropagation(); openExerciseMedia(exercise); },
   }, [
-    motion ? h('img', { src: `assets/motion/${motion.directory}/1.png`, alt: '', loading: 'lazy', width: '56', height: '64' })
-      : typeIcon(iconFor(exercise), posterIdFor(exercise)),
-    h('span', { class: 'exercise-thumbnail-action', 'aria-hidden': 'true' }, motion ? '▶' : '⤢'),
+    ...(photo ? [preview] : frames()),
+    h('span', { class: 'exercise-thumbnail-action', 'aria-hidden': 'true' }, navIcon(motion ? 'play' : 'next')),
   ]);
   return button;
 }

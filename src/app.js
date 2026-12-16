@@ -16,7 +16,7 @@ function buildNav() {
   const items = [
     { href: '#/', label: 'Training', icon: 'home' },
     { href: '#/progress', label: 'Fortschritt', icon: 'progress' },
-    { href: '#/settings', label: 'Einstellungen', icon: 'plan' },
+    { href: '#/settings', label: 'Einstellungen', icon: 'settings' },
   ];
   const nav = h('nav', { class: 'bottom-nav' },
     items.map((it) => h('a', { href: it.href, class: 'nav-item', 'data-href': it.href }, [
@@ -30,7 +30,10 @@ function setActiveNav(hash) {
   const route = hash.split('/')[1] || '';
   const base = ['history', 'progress'].includes(route) ? '#/progress' : route === 'settings' ? '#/settings' : '#/';
   document.querySelectorAll('.nav-item').forEach((a) => {
-    a.classList.toggle('active', a.getAttribute('data-href') === (base === '#/' ? '#/' : base));
+    const current = a.getAttribute('data-href') === base;
+    a.classList.toggle('active', current);
+    if (current) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
   });
 }
 
@@ -60,7 +63,7 @@ async function route() {
     } else if (parts[0] === 'progress') {
       view = await renderProgressList();
     } else if (parts[0] === 'plan') {
-      view = await renderPlanOverview();
+      view = await renderPlanOverview(parts[1]);
     } else if (parts[0] === 'cycle-complete' && parts[1]) {
       view = await renderCycleComplete(parts[1]);
     } else {
@@ -71,6 +74,7 @@ async function route() {
     activeView = view;
     main.innerHTML = '';
     main.scrollTop = 0;
+    window.scrollTo(0, 0);
     main.appendChild(view);
   } catch (err) {
     console.error(err);

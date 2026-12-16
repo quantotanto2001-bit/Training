@@ -2,6 +2,13 @@
 
 Private Trainingsplanung als statische, offlinefähige Web-App: [App öffnen](https://quantotanto2001-bit.github.io/Training/).
 
+## App 4.3 · Training und Satzeingabe
+
+- Die Startseite zeigt den Zyklus, die verfügbare Zeit und die nächsten Einheiten. Das Kalendersymbol öffnet den Verlauf. Die Einträge unter „Als Nächstes“ öffnen den passenden Tag im Plan.
+- Tippe auf das Gewicht oder die Wiederholungen, um einen Satz auszuwählen. „Satz speichern“ speichert die hervorgehobene Zeile. Der Kreis rechts speichert eine Zeile direkt, ein Häkchen öffnet sie zum Korrigieren. Mit den Pfeilen wechselst du die Übung.
+- Die beiden neuen Schwarz-Weiß-Fotos sind KI-generierte Titelbilder. Über die Wiedergabetaste öffnet sich die bisherige Animation der jeweiligen Variante. Die Fotos liegen im Offline-Cache.
+- Trainingsplan, Gewichtsvorgaben und Datenformat sind unverändert.
+
 ## App 4.2 · Design
 
 - Kompakte dunkle Oberfläche mit einer deutlich erkennbaren Hauptaktion. Die aktuelle Einheit erhält eine eigene Fläche; die übrigen Bereiche bleiben ruhig.

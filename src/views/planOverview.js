@@ -1,14 +1,14 @@
 import { buildSessionPlan, defaultMinutes } from '../training.js';
 import { getSettings, getAllSessionLogs } from '../db.js';
 import { timingSettings } from '../sessionClock.js';
-import { h, fmtRestRange, matchBadge, openVideoModal } from '../ui.js';
+import { h, navIcon, fmtRestRange, matchBadge, openVideoModal } from '../ui.js';
 import { PLAN, TYPE_LABELS } from '../plan.js';
 import { getCurrentProgramState } from '../state.js';
 import { getActiveSession } from '../db.js';
 import { renderExerciseThumbnail, closeExerciseMedia } from '../exerciseMedia.js';
 import { dayTitle, daySubtitle, exerciseTitle, presentedExercise } from '../presentation.js';
 
-export async function renderPlanOverview() {
+export async function renderPlanOverview(requestedDay) {
   const [programState, active] = await Promise.all([getCurrentProgramState(), getActiveSession()]);
 
   const wrap = h('div', { class: 'view' });
@@ -23,9 +23,9 @@ export async function renderPlanOverview() {
     h('div', { class: 'cycle-checklist' }, PLAN.map((d) => {
       const isCurrent = d.order === programState.currentDayOrder;
       const isDone = d.order < programState.currentDayOrder;
-      const marker = isCurrent ? '->' : (isDone ? '[x]' : '[ ]');
+      const marker = isCurrent ? navIcon('arrow') : isDone ? navIcon('check') : String(d.order + 1);
       const row = h('div', { class: 'cycle-check-row' + (isCurrent ? ' cycle-check-current' : '') }, [
-        h('span', { class: 'cycle-check-marker' }, marker),
+        h('span', { class: 'cycle-check-marker', 'aria-hidden': 'true' }, marker),
         h('span', { class: 'cycle-check-label' }, `Einheit ${d.order + 1} · ${dayTitle(d)}`),
         isCurrent && active ? h('span', { class: 'badge badge-yellow' }, 'In Bearbeitung') : null,
       ]);
@@ -59,6 +59,10 @@ export async function renderPlanOverview() {
       details.appendChild(list);
     }
     wrap.appendChild(details);
+    if (day.id === requestedDay) {
+      details.open = true;
+      requestAnimationFrame(() => { if (details.isConnected) details.scrollIntoView({ block: 'start' }); });
+    }
   }
 
   return wrap;

@@ -105,16 +105,30 @@ export function typeIcon(iconKey, exerciseId) {
 }
 
 // Navigation: schlichte Outline-Icons statt bunter Emojis.
-const NAV_ICON_PATHS = {
-  home: '<path d="M4 11.5 12 4l8 7.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M6 10v9h12v-9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
-  plan: '<rect x="5" y="4" width="14" height="17" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
-  progress: '<path d="M4 19V9M9.5 19V5M15 19v-6M20 19V11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
-  history: '<rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M4 9.5h16M8 3v3.4M16 3v3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+// Shared outline icons. Only static markup from this map goes into SVG.
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+  progress: '<path d="M5 20v-7m7 7V4m7 16V9" stroke-width="2.4"/>',
+  settings: '<path d="m9.5 3 .6-1h3.8l.6 2.4 2 .9 2.2-1.1 2.6 3.3-1.5 2 .5 2.1 2.1 1.3-1 4-2.6.1-1.3 1.6.2 2.2-3.7 1.5-1.5-2h-1.2l-1.6 2-3.8-1.8.4-2.4-1.2-1.5-2.6-.2-.9-3.9 2.2-1.4.4-1.8-1.4-2.2L5.5 4l2.2 1.2 1.7-.9z"/><circle cx="12" cy="12" r="3.5"/>',
+  history: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/>',
+  clock: '<circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>',
+  dumbbell: '<rect x="4" y="5" width="4" height="14" rx="1.5"/><rect x="16" y="5" width="4" height="14" rx="1.5"/><path d="M8 12h8M1.5 9v6m21-6v6"/>',
+  run: '<circle cx="16" cy="3.5" r="1.6"/><path d="m5 10 3-3 5.2.6 3.3 4H21M13.2 7.6 10 14l5 2-2 6M2 18h4l3-4"/>',
+  arrow: '<path d="M3 12h17m-7-7 7 7-7 7"/>',
+  next: '<path d="m9 5 7 7-7 7"/>',
+  back: '<path d="m15 5-7 7 7 7"/>',
+  check: '<path d="m5 12 4.5 4.5L19 7" stroke-width="2.3"/>',
+  plus: '<path d="M4 12h16M12 4v16"/>',
+  timer: '<circle cx="12" cy="14" r="8"/><path d="M12 14V9M9 2h6m-3 0v3m6.5 3L21 5.5"/>',
+  pause: '<path d="M8 5v14M16 5v14" stroke-width="3.4"/>',
+  play: '<path d="M7 5v14l12-7z" fill="currentColor"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/>',
 };
 
 export function navIcon(key) {
-  const svg = `<svg viewBox="0 0 24 24" width="21" height="21" fill="none">${NAV_ICON_PATHS[key] || ''}</svg>`;
-  return h('span', { class: 'type-icon', html: svg });
+  return h('span', { class: 'ui-icon', 'aria-hidden': 'true',
+    html: `<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">${ICONS[key] || ''}</svg>`,
+  });
 }
 
 export function fmtDate(iso) {

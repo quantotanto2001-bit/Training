@@ -31,9 +31,7 @@ export async function renderHistoryList() {
     entries.unshift({ ...active, id: active.id || 'active', status: 'in_progress', startedAt: active.startedAt });
   }
 
-  if (entries.length) {
-    wrap.appendChild(renderCalendar(entries));
-  }
+  wrap.appendChild(renderCalendar(entries));
 
   if (!entries.length) {
     wrap.appendChild(h('div', { class: 'card muted-card' }, 'Noch keine Trainingsereignisse.'));
