@@ -122,7 +122,7 @@ export const PLAN = [
             restSec: { min: 120, max: 180 }, type: TYPES.STRENGTH, warmup: 'moderate', targetRIR: '1-2',
             video: { label: 'BuiltLean: Goblet Squats - Proper Form & Technique', url: 'https://www.youtube.com/watch?v=gCESNsDsbqk', match: 'passend',
               note: 'Bilateraler Squat als Ergänzung zu den einbeinigen Kniebeuge-Varianten im Plan. Kurzhantel eng vor der Brust halten, Ellbogen zeigen nach unten in Richtung Knie.',
-              cues: 'Brust hoch; Knie folgen Fussrichtung; kontrolliert tief; Ellbogen touchieren Knie leicht.' },
+              cues: 'Hantel nah an der Brust halten. Knie folgen der Fußrichtung. Nur so tief gehen, wie die Füße stabil aufliegen.' },
           }),
           ex({
             id: 'mo-rdl', name: 'RDL KH/geführt, kontrollierte Tiefe', dosage: '3 x 6-10', sets: 3, reps: { min: 6, max: 10 },
@@ -135,8 +135,8 @@ export const PLAN = [
             id: 'mo-nordic', name: 'Nordic Hamstring Curl', dosage: '3 x 6-10', sets: 3, reps: { min: 6, max: 10 },
             restSec: { min: 90, max: 150 }, type: TYPES.STRENGTH, warmup: 'light', targetRIR: '1-2',
             video: { label: 'How to Set Up, Perform, & Program Nordic Hamstring Curls', url: 'https://www.youtube.com/watch?v=_e9vFU9-tkc', match: 'passend', startSec: 56, endSec: 228,
-              note: 'Video nutzt teils eine Rack-Halterung für die Füsse. Für deinen Plan Füsse stattdessen unter einer schweren, gegen die Wand gestemmten Kurzhantel/Langhantel oder unter der Hantelbank fixieren. Kontrolliert so tief absenken, wie du die Bewegung noch abbremsen kannst - kein freies Fallen.',
-              cues: 'Gerade Linie Schulter-Hüfte-Knie; Bewegung nur aus den Hamstrings; kontrolliert bis zur Grenze, dann mit den Armen abfangen.' },
+              note: 'Knie polstern und die Unterschenkel sicher an einer festen, kippsicheren Halterung fixieren. Hände zum Abfangen bereithalten. Wähle eine kürzere Strecke, wenn du das Absenken nicht mehr bremsen kannst.',
+              cues: 'Knie, Hüfte und Schultern in einer Linie halten. Langsam nach vorn neigen. Mit den Händen abfangen und zurück in den Kniestand drücken.' },
           }),
           ex({
             id: 'mo-calf', name: 'Full-ROM Calf Raise + Pause unten', dosage: '3 x 8-15', sets: 3, reps: { min: 8, max: 15 },
@@ -286,8 +286,8 @@ export const PLAN = [
             id: 'do-nordic', name: 'Nordic Hamstring Curl', dosage: '3 x 6-10', sets: 3, reps: { min: 6, max: 10 },
             restSec: { min: 90, max: 150 }, type: TYPES.STRENGTH, warmup: 'light', targetRIR: '1-2',
             video: { label: 'How to Set Up, Perform, & Program Nordic Hamstring Curls', url: 'https://www.youtube.com/watch?v=_e9vFU9-tkc', match: 'passend', startSec: 56, endSec: 228,
-              note: 'Video nutzt teils eine Rack-Halterung für die Füsse. Für deinen Plan Füsse stattdessen unter einer schweren, gegen die Wand gestemmten Kurzhantel/Langhantel oder unter der Hantelbank fixieren. Ergänzt Reverse Nordic (vordere Oberschenkelkette) um die hintere Kette - zusammen komplette Ober­schenkel-Abdeckung.',
-              cues: 'Gerade Linie Schulter-Hüfte-Knie; Bewegung nur aus den Hamstrings; kontrolliert bis zur Grenze, dann mit den Armen abfangen.' },
+              note: 'Knie polstern und die Unterschenkel sicher an einer festen, kippsicheren Halterung fixieren. Hände zum Abfangen bereithalten. Wähle eine kürzere Strecke, wenn du das Absenken nicht mehr bremsen kannst.',
+              cues: 'Knie, Hüfte und Schultern in einer Linie halten. Langsam nach vorn neigen. Mit den Händen abfangen und zurück in den Kniestand drücken.' },
           }),
           ex({
             id: 'do-lsit', name: 'L-Sit / Tuck L-Sit', dosage: '3-4 Sätze', sets: 4, holdSec: { min: 10, max: 30 }, type: TYPES.SKILL,
@@ -368,7 +368,7 @@ export const PLAN = [
           ex({
             id: 'mi-9090', name: '90/90 Hip Switch + Lift-off', dosage: '2 x 6 + 5 / Seite', sets: 2, reps: { min: 6, max: 6 }, perSide: true,
             restSec: { min: 45, max: 60 }, type: TYPES.MOBILITY_ACTIVE,
-            video: { label: '90/90 Lift-off Demo', url: 'https://www.youtube.com/watch?v=MoFes2W7qKE', match: 'passend',
+            video: { label: '90/90 Lift-off Demo', url: 'https://www.youtube.com/watch?v=MoFes2W7qKE', match: 'ähnlich',
               note: 'Die Referenz deckt den Lift-off ab. Ergänze zwischen den Seiten kontrollierte 90/90-Switches ohne Schwung.',
               cues: 'Becken kontrollieren; Lift-off aktiv aus Hüftrotation; ROM nicht erzwingen.' },
           }),
@@ -410,7 +410,7 @@ export const PLAN = [
           ex({
             id: 'mi-hang', name: 'Passive Hang -> Active Hang (Handtuch-Griff)', dosage: '2 x 20-30 s + 5 reps', sets: 2, holdSec: { min: 20, max: 30 }, reps: { min: 5, max: 5 },
             restSec: { min: 60, max: 60 }, type: TYPES.MOBILITY_ACTIVE,
-            video: { label: 'How to Perform a Towel Dead Hang', url: 'https://www.youtube.com/watch?v=UpP-77-GeLA', match: 'passend',
+            video: { label: 'How to Perform a Towel Dead Hang', url: 'https://www.youtube.com/watch?v=UpP-77-GeLA', match: 'ähnlich',
               note: 'Handtuch um die Klimmzugstange wickeln, an beiden Enden greifen - erhöht die Griffanforderung deutlich. Erwarte kürzere Haltezeiten als am blanken Griff, das ist normal. Danach wie bisher ohne Ellbogenbeugung nur die Schulterblätter aktiv bewegen.',
               cues: 'Arme lang; Scapula bewegt; Rumpf ruhig; Griff aktiv zudrücken, nicht nur halten.' },
           }),
@@ -461,7 +461,7 @@ export const PLAN = [
           ex({
             id: 'sa-revlunge', name: 'Reverse Lunge / Split Squat', dosage: '3 x 8-12 / Bein', sets: 3, reps: { min: 8, max: 12 }, perSide: true,
             restSec: { min: 120, max: 180 }, type: TYPES.STRENGTH, warmup: 'moderate', targetRIR: '1-2',
-            video: { label: 'E3 Rehab: How To Perform Perfect Split Squats', url: 'https://www.youtube.com/watch?v=4bNQITw0VdY', match: 'passend',
+            video: { label: 'E3 Rehab: How To Perform Perfect Split Squats', url: 'https://www.youtube.com/watch?v=4bNQITw0VdY', match: 'ähnlich',
               note: 'Bei Reverse Lunge Rückschritt ergänzen; bei Split Squat stationär bleiben. Beide Varianten kontrolliert und mit stabiler Vorderbeinmechanik.',
               cues: 'Vorderer Fuss voll; Becken stabil; aus Vorderbein hoch.' },
           }),

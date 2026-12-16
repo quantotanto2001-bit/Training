@@ -87,6 +87,9 @@ export function openExerciseMedia(exercise) {
     if (exercise.video?.cues) content.appendChild(h('p', { class: 'small' }, exercise.video.cues));
     if (exercise.alternativeNote) content.appendChild(h('p', { class: 'small' }, exercise.alternativeNote));
   }
+  if (exercise.video?.match === 'ähnlich') {
+    content.appendChild(h('p', { class: 'muted small' }, 'Das Video zeigt eine ähnliche Variante. ' + (exercise.video.note || '')));
+  }
   if (exercise.video) content.appendChild(h('button', { type: 'button', class: 'btn btn-block', onclick: () => { close(); openVideoModal(exercise.video); } }, exercise.video.kind === 'article' ? 'Technikreferenz öffnen' : 'Technikvideo öffnen'));
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   dialog.addEventListener('click', event => {

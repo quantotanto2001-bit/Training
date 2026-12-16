@@ -170,3 +170,22 @@ test('each exercise and equipment variant shows one original pose from its own a
   expect(count).toBe(67);
   await page.locator('#contact-sheet').screenshot({path: `test-results/previews/poses-${info.project.name}.png`, scale: 'css'});
 });
+
+test('a stretch settles into the hold and restarts only on request', async ({page}) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const {openExerciseMedia} = await import('/src/exerciseMedia.js');
+    const {resolveExercise} = await import('/src/training.js');
+    openExerciseMedia(resolveExercise('di-hipflexor'));
+  });
+  const image = page.getByRole('dialog').locator('.motion-image');
+  const play = page.getByRole('button', {name:'Abspielen', exact:true});
+  await page.clock.runFor(4500);
+  await expect(image).toHaveAttribute('src', /hip-flexor-hold\/3.png$/);
+  await expect(play).toHaveAttribute('aria-pressed', 'false');
+  await page.clock.runFor(6000);
+  await expect(image).toHaveAttribute('src', /hip-flexor-hold\/3.png$/);
+  await play.click();
+  await expect(image).toHaveAttribute('src', /hip-flexor-hold\/1.png$/);
+});

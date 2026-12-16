@@ -120,3 +120,37 @@ test('both step-up slots and saved snapshots use the step-up reference',async()=
   assert.notEqual(old.video.url,fixed.video.url);
  }
 });
+
+test('return instructions follow the direction of travel even when a still repeats', async () => {
+  const { motionSteps } = await import('../src/motion.js');
+  const steps = id => motionSteps(motionFor({id}));
+  const all = PLAN.flatMap(day => {
+    const plan = buildSessionPlan(day, timeOptions(day).at(-1));
+    return [...plan.exercises, ...plan.optional];
+  });
+  all.push(...allExercises().flatMap(ex => alternativesFor(ex.id).map(a => resolveExercise(ex.id, a.key))));
+  for (const { id } of all) {
+    const seq = steps(id);
+    assert.ok(seq.every(step => step.caption && step.frame >= 0 && step.frame < motionFor({id}).labels.length), id);
+    if (seq.length === 4 && seq[3].frame === seq[1].frame) {
+      assert.notEqual(seq[1].caption, seq[3].caption, id);
+    }
+  }
+  assert.match(steps('mo-rdl~db')[3].caption, /aufrichten/);
+  assert.match(steps('mo-nordic')[3].caption, /Händen/);
+  assert.match(steps('mo-splitsquat~stepup')[3].caption, /Boden/);
+  assert.match(steps('sa-revlunge~split-squat')[3].caption, /bleiben stehen/);
+  assert.match(steps('sa-revlunge~reverse')[3].caption, /vorholen/);
+  assert.match(steps('mo-pullup')[3].caption, /absenken/);
+});
+
+test('older sessions get current Nordic guidance without changing their saved prescription', async () => {
+  const { currentExerciseMedia } = await import('../src/training.js');
+  for (const id of ['mo-nordic', 'do-nordic']) {
+    const old = { id, sets: 2, video: {cues: 'alt'} };
+    const shown = currentExerciseMedia(old);
+    assert.equal(shown.sets, 2);
+    assert.match(shown.video.cues, /Händen abfangen/);
+    assert.equal(old.video.cues, 'alt');
+  }
+});

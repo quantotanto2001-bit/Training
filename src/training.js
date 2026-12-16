@@ -51,7 +51,12 @@ export const STEP_UP_VIDEO = {
 
 // Also repair media in saved workout snapshots without changing their dosage.
 export function currentExerciseMedia(exercise) {
-  return exercise.id?.endsWith('~stepup') ? { ...exercise, video: { ...STEP_UP_VIDEO } } : exercise;
+  if (exercise.id?.endsWith('~stepup')) return { ...exercise, video: { ...STEP_UP_VIDEO } };
+  if (['mo-nordic', 'do-nordic', 'mo-gobletsquat', 'mi-9090', 'mi-hang', 'sa-revlunge~reverse'].includes(exercise.id)) {
+    const source = original.get(exercise.id.split('~')[0]);
+    return { ...exercise, video: { ...source.video } };
+  }
+  return exercise;
 }
 
 function baseExercise(id) {
