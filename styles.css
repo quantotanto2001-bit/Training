@@ -672,6 +672,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 
 /* Home */
 .home-view { gap: 20px; }
+.home-view > div:empty { display: none; }
 .home-view .header, .upcoming-heading { display: flex; justify-content: space-between; align-items: center; }
 .home-view .header { margin: 0 2px; }
 .calendar-link { border: 1px solid #ffffff36; font-size: 1.46rem; }

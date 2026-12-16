@@ -93,9 +93,9 @@ function renderCalendar(entries) {
 
   function renderNav() {
     navEl.innerHTML = '';
-    navEl.appendChild(h('button', { class: 'calendar-nav-btn', onclick: () => { changeMonth(-1); } }, '←'));
+    navEl.appendChild(h('button', { class: 'calendar-nav-btn', 'aria-label': 'Voriger Monat', onclick: () => { changeMonth(-1); } }, '←'));
     navEl.appendChild(h('span', { class: 'calendar-month-label' }, `${MONTH_NAMES[viewMonth]} ${viewYear}`));
-    navEl.appendChild(h('button', { class: 'calendar-nav-btn', onclick: () => { changeMonth(1); } }, '→'));
+    navEl.appendChild(h('button', { class: 'calendar-nav-btn', 'aria-label': 'Nächster Monat', onclick: () => { changeMonth(1); } }, '→'));
   }
 
   function changeMonth(delta) {
