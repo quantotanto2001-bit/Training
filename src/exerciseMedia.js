@@ -1,3 +1,4 @@
+import { guideFor } from './coaching.js';
 import { h, navIcon, typeIcon, openVideoModal } from './ui.js';
 import { iconFor } from './plan.js';
 import { motionFor, renderMotion } from './motion.js';
@@ -40,7 +41,7 @@ export function renderExerciseThumbnail(exercise, { wide = false } = {}) {
   const illustration = () => motion
     ? h('img', { src: `assets/motion/${motion.directory}/${previewFrameFor(motion)}.png`, alt: '',
       loading: wide ? 'eager' : 'lazy', width: '56', height: '64' })
-    : typeIcon(iconFor(exercise), posterIdFor(exercise));
+    : typeIcon(exercise.jumpMode ? 'jump' : iconFor(exercise), posterIdFor(exercise));
   const preview = photo ? h('img', { src: 'assets/photos/pull-up.webp', alt: '',
     width: '1024', height: '576', fetchpriority: 'high',
     onerror: event => { event.target.parentElement.classList.remove('has-photo'); event.target.replaceWith(illustration()); },
@@ -82,11 +83,12 @@ export function openExerciseMedia(exercise) {
   else {
     const posterId = posterIdFor(exercise);
     if (posterId) content.appendChild(h('div', { class: 'exercise-poster' }, typeIcon(iconFor(exercise), posterId)));
-    content.appendChild(h('p', { class: 'muted small media-availability' }, 'Für diese Variante ist noch keine Animation hinterlegt.'));
+    if (!exercise.activity && !exercise.jumpMode) content.appendChild(h('p', { class: 'muted small media-availability' }, 'Für diese Variante ist noch keine Animation hinterlegt.'));
     if (exercise.note) content.appendChild(h('p', { class: 'small' }, exercise.note));
     if (exercise.video?.cues) content.appendChild(h('p', { class: 'small' }, exercise.video.cues));
     if (exercise.alternativeNote) content.appendChild(h('p', { class: 'small' }, exercise.alternativeNote));
   }
+  if (guideFor(exercise)) content.appendChild(h('p', { class: 'training-goal' }, [h('strong', {}, 'So steigerst du dich'), h('span', {}, guideFor(exercise))]));
   if (exercise.video?.match === 'ähnlich') {
     content.appendChild(h('p', { class: 'muted small' }, 'Das Video zeigt eine ähnliche Variante. ' + (exercise.video.note || '')));
   }

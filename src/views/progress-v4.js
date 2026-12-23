@@ -1,3 +1,4 @@
+import { guideFor } from '../coaching.js';
 import { h, fmtDate } from '../ui.js';
 import { TYPES } from '../plan.js';
 import { getAllSessionLogs, getExerciseHistory, getExerciseNote } from '../db.js';
@@ -60,6 +61,7 @@ export async function renderProgressDetail(rawId) {
     content.replaceChildren();
     const rows = historicalLoads(ex, history.filter(row => row.setup === setup), note.legacyWeightConventions?.[setup]);
     content.appendChild(h('p', { class: 'muted small' }, 'Nur diese Übungsvariante und dieser Aufbau werden verglichen. Mehr Gewicht oder Haltezeit allein ist kein Nachweis besserer Ausführung.'));
+    if (guideFor(ex)) content.appendChild(h('p', { class: 'training-goal' }, [h('strong', {}, 'Nächstes Ziel'), h('span', {}, guideFor(ex))]));
     const comparison = comparePerformance(ex, rows[0], rows[1]);
     if (comparison) content.appendChild(h('p', { class: 'hint-box small' }, comparison.text + ' Einzelne Tagesunterschiede nicht überbewerten.'));
     const trend = adaptationFor(ex, rows, note.increment);

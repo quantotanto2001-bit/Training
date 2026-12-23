@@ -1,3 +1,4 @@
+import { measuresFor } from './coaching.js';
 import { h, fmtRepRange } from './ui.js';
 import { TYPES } from './plan.js';
 import { loadSpec, loadText, splitSides } from './measurements.js';
@@ -114,14 +115,24 @@ export function buildSetForm(exercise, defaults = {}, { legacy = false } = {}) {
     }
     case TYPES.SKILL: {
       fields = [
-        numInput({ id: ids.hold, label: 'Haltezeit (s, optional)', step: '1', value: defaults.holdSec }),
-        numInput({ id: ids.reps, label: 'Versuche/Wdh. (optional)', step: '1', value: defaults.reps }),
+        numInput({ id: ids.hold, label: exercise.id === 'do-handstand' ? 'Bester sauberer Versuch (s)' : 'Haltezeit (s, optional)', step: '1', value: defaults.holdSec }),
+        numInput({ id: ids.reps, label: exercise.id === 'do-handstand' ? 'Gelungene Versuche' : 'Versuche/Wdh. (optional)', step: '1', value: defaults.reps }),
         textInput({ id: ids.note, label: 'Notiz (z.B. Variante/Qualität)', placeholder: 'z.B. Tuck L-Sit, sauber', value: defaults.note }),
       ];
       read = () => ({ holdSec: readNum(ids.hold), reps: readNum(ids.reps), note: readText(ids.note) });
       break;
     }
     case TYPES.CARDIO: {
+      if (exercise.activity === 'rope') {
+        fields = [
+          numInput({ id: ids.duration, label: 'Gesamtdauer mit Gehen (min)', value: defaults.durationMin }),
+          numInput({ id: ids.rounds, label: 'Geschaffte Sprungrunden', step: '1', value: defaults.rounds }),
+          numInput({ id: ids.hold, label: 'Sprungzeit je Runde (s)', step: '1', value: defaults.intervalSec ?? 30 }),
+          numInput({ id: ids.hr, label: 'Schnitt-HF (bpm, optional)', step: '1', value: defaults.avgHr }),
+        ];
+        read = () => ({ durationSec: Math.round((readNum(ids.duration) || 0) * 60), rounds: readNum(ids.rounds), intervalSec: readNum(ids.hold), avgHr: readNum(ids.hr) });
+        break;
+      }
       fields = [
         numInput({ id: ids.duration, label: 'Dauer (min)', step: '1', value: defaults.durationMin }),
         numInput({ id: ids.hr, label: 'Schnitt-HF (bpm, optional)', step: '1', value: defaults.avgHr }),
@@ -151,6 +162,8 @@ export function buildSetForm(exercise, defaults = {}, { legacy = false } = {}) {
     }
   }
 
+  const measures = measuresFor(exercise);
+  for (const [key, label] of measures) fields.push(numInput({ id: uidBase + key, label: label + ' (cm, optional)', value: defaults[key] }));
   const el = h('div', { class: 'set-form-fields' }, fields);
   const legacySides = legacy && exercise.perSide && !splitSides(exercise, defaults);
   const sideIds = {};
@@ -170,6 +183,7 @@ export function buildSetForm(exercise, defaults = {}, { legacy = false } = {}) {
   const readFields = read;
   read = () => {
     const values = readFields();
+    for (const [key] of measures) values[key] = readNum(uidBase + key);
     for (const [key, ids] of Object.entries(sideIds)) { values[key] = null; values[key + 'Left'] = readNum(ids[0]); values[key + 'Right'] = readNum(ids[1]); }
     if (spec && (!legacy || defaults.weightConvention)) values.weightConvention = defaults.weightConvention || spec.kind;
     if (!spec) delete values.weightKg;
@@ -183,7 +197,11 @@ export function formatLoggedSet(exercise, set) {
   const parts = [];
   if (set.weightKg != null) parts.push(set.weightConvention ? loadText(exercise, set.weightKg, set.weightConvention) : `${set.weightKg} kg (frühere Angabe)`);
   if (set.repsLeft != null || set.repsRight != null) parts.push(`L ${set.repsLeft ?? '–'} / R ${set.repsRight ?? '–'} Wdh`);
+  else if (set.reps != null && exercise.id === 'sa-pogo') parts.push(set.reps + ' Kontakte');
+  else if (set.reps != null && exercise.id === 'do-handstand') parts.push(set.reps + ' gelungene Versuche');
   else if (set.reps != null) parts.push(`${set.reps} Wdh${exercise.perSide ? ' je Seite (gemeinsam erfasst)' : ''}`);
+  for (const [key, label] of measuresFor(exercise)) if (set[key] != null) parts.push(label + ' ' + set[key] + ' cm');
+  if (set.intervalSec != null && set.rounds != null) parts.push(set.rounds + ' × ' + set.intervalSec + ' s gesprungen');
   if (set.direction) parts.push(set.direction);
   if (set.resistance) parts.push('Widerstand: ' + set.resistance);
   if (set.effort) parts.push('Anstrengung: ' + set.effort);
@@ -196,7 +214,7 @@ export function formatLoggedSet(exercise, set) {
   if (set.avgHr != null) parts.push(`${set.avgHr} bpm`);
   if (set.distanceKm != null) parts.push(`${set.distanceKm} km`);
   if (set.pace) parts.push(set.pace);
-  if (set.rounds != null) parts.push(`${set.rounds} Runden`);
+  if (set.rounds != null && !set.intervalSec) parts.push(`${set.rounds} Runden`);
   if (set.note) parts.push(set.note);
   if (set.technikverlust) parts.push('⚠ Technikverlust');
   return parts.join(' · ') || '—';

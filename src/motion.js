@@ -1,3 +1,4 @@
+import { POGO } from './program.js';
 import { h } from './ui.js';
 import { GENERATED_MOTIONS } from './motionCatalog.js';
 
@@ -17,6 +18,10 @@ const LOOPS = {
 // Display guidance is separate from the generated archive of illustrations.
 // Each key identifies the exact apparatus and movement used by the animation.
 const GUIDANCE = {
+  pogo: {
+    labels: ['Aufrecht und locker stehen', 'Kurz nach oben federn', 'Leise landen und direkt abheben'],
+    cues: [POGO, 'Die Bilder zeigen einzelne Phasen in Zeitlupe. Beim Üben bleiben die Bodenkontakte kurz.'],
+  },
   nordic: {
     labels: ['Kniestand · Füße sicher fixieren', 'Langsam vorlehnen · Hände bereit', 'Mit den Händen abfangen'],
     cues: ['Knie polstern und Unterschenkel sicher fixieren. Hände zum Abfangen bereithalten.',
@@ -59,7 +64,8 @@ const GUIDANCE = {
 };
 
 export function motionFor(exercise) {
-  const motion = GENERATED_MOTIONS[exercise.id] || LOOPS[exercise.id];
+  const id = exercise.id === 'mo-jump~vertical' ? 'mo-jump' : exercise.id;
+  const motion = GENERATED_MOTIONS[id] || LOOPS[id];
   if (!motion) return null;
   const guide = GUIDANCE[motion.directory];
   if (!guide) return motion;

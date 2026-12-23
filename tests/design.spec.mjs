@@ -6,7 +6,7 @@ test('focused training keeps real inputs, timers and navigation reachable on nar
   await page.locator('.today-photo').evaluate(img => img.decode());
   await page.screenshot({ path: `test-results/previews/design-start-${info.project.name}.png` });
   await page.getByRole('button', { name: 'Training ansehen' }).click();
-  await page.getByRole('button', { name: /^Training beginnen/ }).click();
+  await page.getByRole('button', { name: /^Klimmzug mit Zusatzgewicht/ }).click();
   await expect(page.locator('.bottom-nav')).toBeHidden();
   await expect(page.locator('.workout-dock')).toBeVisible();
   const reps = page.getByLabel('Satz 1 Wiederholungen', { exact: true });
@@ -59,7 +59,7 @@ test('calendar, cycle progress and upcoming days are connected to the plan', asy
 test('save bar uses the selected row, carries weights and controls rest', async ({ page }, info) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Training ansehen' }).click();
-  await page.getByRole('button', { name: /^Training beginnen/ }).click();
+  await page.getByRole('button', { name: /^Klimmzug mit Zusatzgewicht/ }).click();
   await page.locator('.wide-preview.has-photo img').evaluate(img => img.decode());
   const button = name => page.getByRole('button', { name, exact: true });
   const input = (i, label) => page.getByLabel(`Satz ${i} ${label}`, { exact: true });
@@ -145,6 +145,10 @@ test('each exercise and equipment variant shows one original pose from its own a
     for (const ex of byId.values()) {
       const motion = motionFor(ex);
       const button = renderExerciseThumbnail(ex);
+      if (ex.activity) {
+        if (motion || !button.querySelector('svg') || !ex.note) throw new Error('Missing cardio protocol ' + ex.id);
+        continue;
+      }
       const images = button.querySelectorAll('img');
       const paths = motion.labels.map((_, i) => `assets/motion/${motion.directory}/${i + 1}.png`);
       const frame = paths.indexOf(images[0]?.getAttribute('src'));
@@ -167,7 +171,7 @@ test('each exercise and equipment variant shows one original pose from its own a
     await Promise.all([...sheet.querySelectorAll('img')].map(img => img.decode()));
     return byId.size;
   });
-  expect(count).toBe(67);
+  expect(count).toBe(64);
   await page.locator('#contact-sheet').screenshot({path: `test-results/previews/poses-${info.project.name}.png`, scale: 'css'});
 });
 

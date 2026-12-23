@@ -1,4 +1,4 @@
-const CACHE_NAME = 'universal-athlete-v4-3-lime-2';
+const CACHE_NAME = 'universal-athlete-v5-0-training-1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,6 +13,8 @@ const APP_SHELL = [
   './src/state.js',
   './src/plan.js',
   './src/training.js',
+  './src/program.js',
+  './src/coaching.js',
   './src/measurements.js',
   './src/sessionClock.js',
   './src/motion.js',

@@ -31,7 +31,7 @@ test('all durations retain the complete core, honest time estimates and power-fi
 
 test('the shortest cycle includes all main movement tasks, calf and shoulder rotation', () => {
   const groups=new Set(PLAN.flatMap(d=>buildSessionPlan(d,timeOptions(d)[0]).exercises.map(e=>e.group)));
-  for(const group of ['verticalPull','row','chestPush','shoulderPush','knee','hinge','kneeFlexion','calf','rotation','core','cardio','power','neck']) assert.ok(groups.has(group),group);
+  for(const group of ['verticalPull','row','chestPush','shoulderPush','knee','hinge','kneeFlexion','calf','rotation','core','cardio','power','skill']) assert.ok(groups.has(group),group);
 });
 
 test('replacements retain task and have separate identities; mixed legacy entries remain separate',()=>{
@@ -87,12 +87,17 @@ test('three sets of seven at five kg trigger progression only at the upper rep t
  assert.equal(progressionFor({...e,sets:4},l,0.5).status,'keep');
 });
 
-test('all current exercises and alternatives have exact variant animations and offline assets',()=>{
+test('all 67 legacy movements and the new prescription keep accurate offline media',()=>{
  const exercises=[...PLAN.flatMap(day=>{const p=buildSessionPlan(day,timeOptions(day).at(-1));return [...p.exercises,...p.optional];}),...allExercises().flatMap(ex=>alternativesFor(ex.id).map(a=>resolveExercise(ex.id,a.key)))];
  const ids=[...new Set(exercises.map(ex=>ex.id))];
- assert.equal(ids.length,67);
+ assert.equal(ids.length,64);
+ // Cardio uses a protocol, not the legacy running animation.
+ assert.deepEqual(ids.filter(id=>!motionFor({id})).sort(),['di-cardio~rope','mi-cardio~walk']);
+ const animated = ids.filter(id=>motionFor({id}));
+ const legacy = [...animated.filter(id=>id!=='mo-jump~vertical'),'mo-jump','mo-neck','do-neck','sa-neck','di-cardio','mi-cardio'];
+ assert.equal(new Set(legacy).size,67);
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- for(const id of ids){
+ for(const id of new Set([...animated, ...legacy])){
   const m=motionFor({id});assert.ok(m,id);
   for(const name of [...m.labels.map((_,i)=>`${i+1}.png`),m.file]){
    const path=`assets/motion/${m.directory}/${name}`;
@@ -129,7 +134,8 @@ test('return instructions follow the direction of travel even when a still repea
     return [...plan.exercises, ...plan.optional];
   });
   all.push(...allExercises().flatMap(ex => alternativesFor(ex.id).map(a => resolveExercise(ex.id, a.key))));
-  for (const { id } of all) {
+  for (const { id, activity } of all) {
+    if (activity) { assert.equal(motionFor({id}),null); continue; }
     const seq = steps(id);
     assert.ok(seq.every(step => step.caption && step.frame >= 0 && step.frame < motionFor({id}).labels.length), id);
     if (seq.length === 4 && seq[3].frame === seq[1].frame) {

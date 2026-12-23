@@ -1,3 +1,5 @@
+import { DAY_NOTES } from '../program.js';
+import { guideFor } from '../coaching.js';
 import { buildSessionPlan, defaultMinutes } from '../training.js';
 import { getSettings, getAllSessionLogs } from '../db.js';
 import { timingSettings } from '../sessionClock.js';
@@ -36,14 +38,17 @@ export async function renderPlanOverview(requestedDay) {
   const settings = timingSettings(await getSettings(), await getAllSessionLogs());
   for (const originalDay of PLAN) {
     const planned = buildSessionPlan(originalDay, defaultMinutes(originalDay, settings), settings);
-    const day = { ...originalDay, blocks: [{ title: 'Geplant für dein Zeitbudget', exercises: planned.exercises }, { title: 'Optionale Ergänzungen', exercises: planned.optional }] };
+    const [mobilitySkillFocus, warmupGeneral] = DAY_NOTES[originalDay.id];
+    const day = { ...originalDay, mobilitySkillFocus, warmupGeneral, blocks: [{ title: 'Geplant für dein Zeitbudget', exercises: planned.exercises }, { title: 'Optionale Ergänzungen', exercises: planned.optional }] };
     const details = h('details', { class: 'card plan-day' });
     details.appendChild(h('summary', {}, [
       h('span', { class: 'plan-day-title' }, dayTitle(day)),
       h('span', { class: 'muted small' }, daySubtitle(day)),
     ]));
+    details.appendChild(h('p', { class: 'small' }, 'Ca. ' + planned.estimatedMinutes + ' Min · ' + planned.exercises.length + ' Übungen'));
+    if (planned.warning) details.appendChild(h('p', { class: 'hint-box small' }, planned.warning));
     if (day.mobilitySkillFocus) {
-      details.appendChild(h('p', { class: 'muted small' }, 'Schwerpunkt: ' + day.mobilitySkillFocus));
+      details.appendChild(h('p', { class: 'muted small' }, '' + day.mobilitySkillFocus));
     }
     if (day.warmupGeneral) {
       details.appendChild(h('p', { class: 'small' }, day.warmupGeneral));
@@ -88,6 +93,7 @@ function renderExerciseDetail(exx) {
 
   const body = h('div', { class: 'exercise-detail-body' });
   if (exx.note) body.appendChild(h('p', { class: 'small' }, exx.note));
+  if (guideFor(exx)) body.appendChild(h('p', { class: 'training-goal' }, [h('strong', {}, 'So steigerst du dich'), h('span', {}, guideFor(exx))]));
   if (exx.video) {
     body.appendChild(h('button', { class: 'btn btn-small video-link-btn', onclick: () => openVideoModal(exx.video) }, exx.video.kind === 'article' ? 'Referenz ansehen' : 'Video ansehen'));
     body.appendChild(h('p', { class: 'muted small' }, exx.video.label));
@@ -100,8 +106,6 @@ function renderExerciseDetail(exx) {
       body.appendChild(h('p', { class: 'small' }, exx.video.note));
     }
     if (exx.video.cues) body.appendChild(h('p', { class: 'small cues' }, exx.video.cues));
-  } else {
-    body.appendChild(h('p', { class: 'muted small' }, 'Kein Technikvideo nötig für diese Übung.'));
   }
   item.appendChild(body);
   row.appendChild(item);

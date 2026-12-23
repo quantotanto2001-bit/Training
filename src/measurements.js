@@ -1,3 +1,4 @@
+import { metricError } from './coaching.js';
 import { TYPES } from './plan.js';
 
 // The convention is stored with each new set. Old kg entries are never silently
@@ -35,6 +36,8 @@ export function splitSides(ex, set) {
 }
 
 export function validateSet(ex, values, { legacySides = false, legacyWeight = false } = {}) {
+  const issue = metricError(ex, values);
+  if (issue) return issue;
   if (!legacyWeight && !validWeight(ex, values.weightKg)) return 'Bitte das Gewicht gemäß der Angabe über den Sätzen eintragen.';
   for (const key of ['reps', 'holdSec']) {
     if (!ex[key]) continue;

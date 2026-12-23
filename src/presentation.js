@@ -1,5 +1,5 @@
 // Presentation only: stored IDs, prescriptions and historical names stay intact.
-export const APP_VERSION = '4.3.1';
+export const APP_VERSION = '5.0.0';
 
 const DAYS = {
   mo: ['Ganzkörper A', 'Kraft & Schnellkraft'],
@@ -19,7 +19,7 @@ const EXERCISES = {
   'mo-calf': 'Wadenheben auf einer Stufe',
   'mo-extrot': 'Außenrotation am Kabel',
   'mo-gobletsquat': 'Goblet Squat mit Kurzhantel',
-  'mo-jump': 'Weit- oder Hochsprung',
+  'mo-jump': 'Standweit- oder Vertikalsprung',
   'do-pistol': 'Einbeinige Kniebeuge',
   'do-ringrow': 'Ringrudern',
   'do-ohp': 'Schulterdrücken mit Kurzhanteln',
@@ -31,7 +31,7 @@ const EXERCISES = {
   'do-pancake': 'Vorbeuge im Grätschsitz halten',
   'do-wallshoulder': 'Arme von der Wand abheben',
   'do-latstretch': 'Schulter- und Lat-Dehnung an Ringen',
-  'sa-pogo': 'Pogo-Sprünge',
+  'sa-pogo': 'Pogo Jumps · kurze Federsprünge',
   'sa-explosivepullup': 'Explosiver Klimmzug',
   'sa-ringpushup': 'Ringliegestütz',
   'sa-cablerow': 'Kabelrudern',

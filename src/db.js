@@ -1,3 +1,4 @@
+import { supportsPlanning } from './program.js';
 import { DEFAULT_SETTINGS, historyKey, entryExercise } from './training.js';
 // Minimale IndexedDB-Persistenzschicht. Keine externen Abhängigkeiten.
 
@@ -153,7 +154,7 @@ export async function getExerciseHistory(exerciseId, setup = null) {
       if (setup != null && (entry.setup || '') !== setup) continue;
       out.push({ date: log.finishedAt || log.startedAt, dayId: log.dayId, sets: entry.sets, status: log.status,
         plannedSets: entry.plannedSets, setup: entry.setup || '', feedback: entry.feedback, quality: entry.quality,
-        rirReliable: ['4.0', '4.1'].includes(log.planVersion), exercise: entryExercise(key, entry, log) });
+        rirReliable: supportsPlanning(log.planVersion), exercise: entryExercise(key, entry, log) });
     }
   }
   return out;

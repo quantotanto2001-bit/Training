@@ -108,10 +108,10 @@ test('a shorter endurance budget reduces only unlogged duration and preserves ty
  startClock(session,0);
  const shorter=replanRemaining(session,day,20,0), cardio=shorter.exercises.find(e=>e.type==='cardio');
  assert.ok(cardio.durationSec.min<=1200);assert.ok(shorter.remainingMinutes<=20 || shorter.warning);
- session.entries['di-cardio']={sets:[],formDraft:{durationSec:1800,durationMin:30}};
+ session.entries[cardio.id]={sets:[],formDraft:{durationSec:1800,durationMin:30}};
  const protectedPlan=replanRemaining(session,day,20,0);
- assert.equal(protectedPlan.exercises.find(e=>e.id==='di-cardio').durationSec.min,session.planSnapshot.exercises.find(e=>e.id==='di-cardio').durationSec.min);
- assert.equal(session.entries['di-cardio'].formDraft.durationSec,1800);
+ assert.equal(protectedPlan.exercises.find(e=>e.id===cardio.id).durationSec.min,session.planSnapshot.exercises.find(e=>e.id===cardio.id).durationSec.min);
+ assert.equal(session.entries[cardio.id].formDraft.durationSec,1800);
 });
 
 test('fully logged work has no remaining warmup estimate, even when entered quickly',()=>{

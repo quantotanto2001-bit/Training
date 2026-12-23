@@ -1,9 +1,11 @@
 import { PLAN, TYPES, allExercises } from './plan.js';
 import { activeMilliseconds } from './sessionClock.js';
 
+import { PROGRAM_VERSION, configureExercise } from './program.js';
+
 // Versioned prescriptions; the original catalogue remains available for old logs.
-export const PLAN_VERSION = '4.1';
-export const DEFAULT_SETTINGS = { strengthMinutes: 60, otherMinutes: 30, focus: 'allround', variants: {}, increments: {} };
+export const PLAN_VERSION = PROGRAM_VERSION;
+export const DEFAULT_SETTINGS = { strengthMinutes: 60, otherMinutes: 30, focus: 'allround', jump: 'vertical', cardio2: 'rope', cardio4: 'walk', variants: {}, increments: {} };
 export const GROUP_LABELS = {
   verticalPull: 'Vertikales Ziehen', row: 'Rudern', chestPush: 'Brust / Trizeps',
   shoulderPush: 'Schulterdrücken', knee: 'Knie / Gesäß', hinge: 'Hüftbeuge',
@@ -95,21 +97,27 @@ export function resolveExercise(slotId, variant = '') {
     video: choice.key === 'stepup' ? { ...STEP_UP_VIDEO } : source.video ? { ...source.video, match: 'ähnlich', note: choice.note + ' ' + (source.video.note || '') } : null };
 }
 
+// Keep a small base at 45/20 min. Reserve time for the athletic tasks before
+// filling third sets. A task that cannot fit stays visible under optional work.
 const CORE = {
   mo: ['mo-pullup', 'mo-dip', 'mo-splitsquat', 'mo-rdl', 'mo-nordic'],
-  do: ['do-pistol', 'do-bench', 'do-ringrow', 'do-ohp', 'do-neck'],
-  sa: ['sa-pogo', 'sa-explosivepullup', 'sa-revlunge', 'sa-ringpushup', 'sa-cablerow', 'sa-leraise'],
-  di: ['di-cardio', 'di-aslr', 'di-hipflexor'],
+  do: ['do-pistol', 'do-bench', 'do-ringrow', 'do-ohp', 'do-handstand'],
+  sa: ['sa-pogo', 'sa-explosivepullup', 'mo-gobletsquat', 'sa-ringpushup', 'sa-cablerow', 'sa-leraise'],
+  di: ['di-cardio', 'di-aslr', 'di-hipflexor', 'di-frontsplit'],
   mi: ['mi-cardio', 'mi-shouldercars', 'mi-9090', 'mo-extrot'],
-  fr: ['fr-cossack', 'fr-adductor', 'fr-frog', 'mo-calf'],
+  fr: ['fr-cossack', 'fr-adductor', 'fr-middlesplit', 'mo-calf'],
+};
+const PRIORITY = {
+  mo: ['mo-jump'], do: ['do-lsit'], sa: ['sa-rotpower'],
+  di: [], mi: ['mi-thoracic', 'mi-wrist'], fr: ['do-straddlegm', 'do-pancake'],
 };
 const EXTRAS = {
-  mo: ['mo-calf', 'mo-extrot', 'mo-jump', 'mo-neck', 'mo-gobletsquat'],
-  do: ['do-lsit', 'do-handstand', 'do-hipthrust', 'do-nordic', 'do-revnordic', 'do-scappullup', 'do-wallshoulder', 'do-pikelift', 'do-straddlegm', 'do-pancake', 'do-latstretch'],
-  sa: ['sa-tibialis', 'sa-rotpower', 'sa-neck', 'sa-finisher'],
-  di: ['di-frontsplit', 'di-atg', 'di-rdl-light'],
-  mi: ['mi-thoracic', 'mi-wrist', 'mi-hang', 'mi-cossack', 'mi-squatpry', 'mi-catcow'],
-  fr: ['fr-middlesplit', 'fr-laterallunge', 'fr-horsestance'],
+  mo: ['mo-calf', 'mo-extrot'],
+  do: ['do-wallshoulder', 'do-hipthrust', 'do-nordic', 'do-revnordic', 'do-scappullup', 'do-pikelift', 'do-latstretch'],
+  sa: ['sa-tibialis', 'sa-finisher', 'sa-revlunge'],
+  di: ['di-atg', 'di-rdl-light'],
+  mi: ['mi-hang', 'mi-cossack', 'mi-squatpry', 'mi-catcow'],
+  fr: ['fr-frog', 'fr-laterallunge', 'fr-horsestance'],
 };
 
 export function timeOptions(day) { return day.isFullBody ? [45, 60, 90] : [20, 30, 45, 60]; }
@@ -119,6 +127,8 @@ export function defaultMinutes(day, settings = DEFAULT_SETTINGS) {
 export function plannedSets(ex) { return (ex.sets || 1) * (ex.directions?.length || 1); }
 export function prescription(ex) {
   if (ex.durationSec) return `${Math.round(ex.durationSec.min / 60)} Min${ex.type === TYPES.SKILL ? ' saubere Versuche inkl. Pausen' : ''}`;
+  if (ex.slotId === 'sa-pogo') return `${ex.sets} × ${ex.reps.min}–${ex.reps.max} Kontakte`;
+  if (ex.slotId === 'mo-jump') return `${ex.sets} × ${ex.reps.max} Einzelsprünge`;
   const amount = ex.reps ? `${ex.reps.min}–${ex.reps.max} Wdh.` : ex.holdSec ? `${ex.holdSec.min}–${ex.holdSec.max} Sek.` : '';
   return `${ex.sets || 1} × ${amount}${ex.perSide ? ' je Seite' : ''}${ex.directions ? ' je Richtung' : ''}`;
 }
@@ -139,49 +149,60 @@ export function sessionMinutes(exercises, fullBody = false, timingFactor = 1) {
 
 export function buildSessionPlan(day, minutes = defaultMinutes(day), settings = DEFAULT_SETTINGS) {
   const timingFactor = Math.max(1, Math.min(1.5, settings.timingFactor || settings.timingFactors?.[day.isFullBody ? 'strength' : 'other'] || 1));
-  const coreIds = [...CORE[day.id]];
-  let extras = [...EXTRAS[day.id]];
-  if (settings.focus === 'splits') {
-    const id = day.id === 'di' ? 'di-frontsplit' : day.id === 'fr' ? 'fr-middlesplit' : null;
-    if (id) { coreIds.push(id); extras = extras.filter(x => x !== id); }
-  }
-  if (settings.focus === 'skills' && day.id === 'do') {
-    coreIds.push('do-handstand'); extras = extras.filter(x => x !== 'do-handstand');
-  }
+  const coreIds = CORE[day.id];
+  const extras = [...EXTRAS[day.id]];
+  const focus = settings.focus || 'allround';
   const prepare = (id, core) => {
     const chosen = settings.variants?.[id] || (id === 'do-pistol' ? 'stepup' : '');
-    const e = resolveExercise(id, chosen);
+    const e = configureExercise(resolveExercise(id, chosen), settings);
     e.core = core;
     e.targetSets = e.sets;
+    if (day.isFullBody && minutes <= 60 && ['sa-pogo', 'mo-jump', 'sa-rotpower', 'do-lsit'].includes(id)) e.targetSets = 2;
+    if (id === 'mo-jump') e.targetSets = Math.min(e.targetSets, 3);
+    if (day.id === 'mi' && id === 'mo-extrot' && minutes <= 30) e.targetSets = 1;
     if (e.sets) e.sets = Math.min(e.sets, day.isFullBody ? 2 : 1);
-    if (e.type === TYPES.CARDIO) e.durationSec = { min: (day.id === 'di' ? 15 : 10) * 60, max: (day.id === 'di' ? 15 : 10) * 60 };
-    if (e.type === TYPES.SKILL && e.durationSec) e.durationSec = { min: 300, max: 300 };
+    if (e.type === TYPES.CARDIO) e.durationSec = { min: 600, max: 600 };
+    if (e.type === TYPES.SKILL && e.durationSec) {
+      const seconds = minutes >= 90 ? 600 : 300;
+      e.durationSec = { min: seconds, max: seconds };
+    }
     e.dosage = prescription(e);
     return e;
   };
   const selected = coreIds.map(id => prepare(id, true));
   const baseMinutes = sessionMinutes(selected, day.isFullBody, timingFactor);
   const fits = list => sessionMinutes(list, day.isFullBody, timingFactor) <= minutes;
-  // Dose the complete core first; extra exercises never displace a main pattern.
-  for (let pass = 0; pass < 3; pass++) {
-    for (const e of selected) {
-      if (e.sets && e.sets < e.targetSets) { e.sets++; if (!fits(selected)) e.sets--; }
-    }
+  const omitted = [];
+  function include(id) {
+    const e = prepare(id, false);
+    if (fits([...selected, e])) selected.push(e);
+    else omitted.push(e);
   }
-  if (day.id === 'di' || day.id === 'mi') {
-    const cardio = selected.find(e => e.type === TYPES.CARDIO);
-    const target = day.id === 'di' ? 40 : 20;
+  PRIORITY[day.id].forEach(include);
+  const cardio = selected.find(e => e.type === TYPES.CARDIO);
+  const extendCardio = target => {
+    if (!cardio) return;
     while (cardio.durationSec.min < target * 60) {
       cardio.durationSec.min += 300;
       if (!fits(selected)) { cardio.durationSec.min -= 300; break; }
     }
     cardio.durationSec.max = cardio.durationSec.min;
+  };
+  if (minutes >= 30 && focus !== 'splits') extendCardio(15);
+  const addSet = e => {
+    if (e?.sets && e.sets < e.targetSets) { e.sets++; if (!fits(selected)) e.sets--; }
+  };
+  if (focus === 'splits') addSet(selected.find(e => ['di-frontsplit', 'fr-middlesplit'].includes(e.slotId)));
+  if (focus === 'skills') addSet(selected.find(e => e.slotId === 'do-lsit'));
+  // At 60 minutes give pulling, pressing and the main squat a third set first.
+  const order = selected.filter(e => e.core);
+  if (day.id === 'sa') {
+    order.sort((a,b) => Number(a.slotId === 'sa-leraise') - Number(b.slotId === 'sa-leraise'));
   }
-  const omitted = [];
-  for (const id of extras) {
-    const e = prepare(id, false);
-    if (fits([...selected, e])) selected.push(e); else omitted.push(e);
-  }
+  for (let pass = 0; pass < 3; pass++) order.forEach(addSet);
+  extendCardio(day.id === 'di' ? 40 : 20);
+  if (minutes > (day.isFullBody ? 60 : 30)) selected.filter(e => !e.core).forEach(addSet);
+  extras.forEach(include);
   const rank = e => e.type === TYPES.POWER ? 0 : e.type === TYPES.SKILL ? 1 : e.type === TYPES.STRENGTH ? 2 : 3;
   if (day.isFullBody) selected.sort((a, b) => rank(a) - rank(b));
   for (const e of [...selected, ...omitted]) e.dosage = prescription(e);
@@ -232,9 +253,9 @@ export function replanRemaining(session, day, minutes, now = Date.now()) {
     candidate.sets--;
   }
   while (!fits()) {
-    const cardio = plan.exercises.find(ex => ex.type === TYPES.CARDIO && !done(ex).length && !Object.values(entries[ex.id]?.formDraft || {}).some(v => v != null && v !== '') && ex.durationSec.min > (day.id === 'di' ? 900 : 600));
+    const cardio = plan.exercises.find(ex => ex.type === TYPES.CARDIO && !done(ex).length && !Object.values(entries[ex.id]?.formDraft || {}).some(v => v != null && v !== '') && ex.durationSec.min > (600));
     if (!cardio) break;
-    cardio.durationSec.min = Math.max(day.id === 'di' ? 900 : 600, cardio.durationSec.min - 300);
+    cardio.durationSec.min = Math.max(600, cardio.durationSec.min - 300);
     cardio.durationSec.max = cardio.durationSec.min;
   }
   if (minutes > (session.planSnapshot.budgetMinutes || minutes)) {

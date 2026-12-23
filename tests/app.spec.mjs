@@ -71,13 +71,15 @@ test('previous load is prefilled; increase is optional; different setup has its 
 
 test('matched alternatives change exercise identity without inheriting a different load',async({page})=>{
   await open(page);await start(page);
+  await expect(page.getByRole('heading',{name:'Vertikalsprung aus dem Stand'})).toBeVisible();
+  await page.getByRole('button',{name:/^Nächste Übung/}).click();
   await page.getByRole('button',{name:/^Nächste Übung/}).click();
   await page.getByText('Passende Ersatzübung',{exact:true}).click();
   await page.getByRole('button',{name:'Kurzhantel-Bankdrücken',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Kurzhantel-Bankdrücken',exact:true})).toBeVisible();
   const active=await page.evaluate(async()=>(await import('/src/db.js')).getActiveSession());
-  expect(active.planSnapshot.exercises[1].id).toBe('mo-dip~bench-db');
-  expect(active.planSnapshot.exercises[1].group).toBe('chestPush');
+  expect(active.planSnapshot.exercises.find(ex=>ex.slotId==='mo-dip').id).toBe('mo-dip~bench-db');
+  expect(active.planSnapshot.exercises.find(ex=>ex.slotId==='mo-dip').group).toBe('chestPush');
   await expect(page.getByLabel('Satz 1 Gewicht',{exact:true})).toHaveValue('');
 });
 
@@ -154,13 +156,15 @@ test('thumbnail opens RDL without starting a workout, plays, pauses and returns 
   await expect(page.getByLabel('Satz 1 Wiederholungen',{exact:true})).toHaveValue('8');
 });
 
-test('all plan rows and equipment variants have playable animations',async({page},info)=>{
+test('plan rows have matching animations or a dedicated endurance protocol',async({page},info)=>{
   await open(page);await page.getByRole('link',{name:'Zum Plan',exact:true}).click();
   const counts=await page.evaluate(async()=>{
     const {PLAN}=await import('/src/plan.js'),{buildSessionPlan,defaultMinutes}=await import('/src/training.js');
     return PLAN.reduce((sum,day)=>{const p=buildSessionPlan(day,defaultMinutes(day));return sum+p.exercises.length+p.optional.length;},0);
   });
-  await expect(page.locator('.plan-exercise-media-row .exercise-thumbnail.has-motion')).toHaveCount(counts);
+  await expect(page.locator('.plan-exercise-media-row .exercise-thumbnail')).toHaveCount(counts);
+  await expect(page.locator('.plan-exercise-media-row .exercise-thumbnail.has-motion')).toHaveCount(counts-2);
+  await expect(page.locator('.plan-exercise-media-row .exercise-thumbnail:not(.has-motion)')).toHaveCount(2);
   const day=page.locator('.plan-day').filter({has:page.locator('.plan-day-title').filter({hasText:'Ganzkörper B'})});
   await day.locator(':scope > summary').click();
   await day.getByRole('button',{name:'Animation öffnen: Kurzhantel-Bankdrücken',exact:true}).click();
@@ -184,7 +188,14 @@ test('all plan rows and equipment variants have playable animations',async({page
 test('four neck directions are individually controllable with reduced motion',async({page},info)=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await open(page);await page.getByRole('button',{name:'Training ansehen'}).click();
-  await page.getByText('Weitere Übungen bei Bedarf',{exact:true}).click();
+  await expect(page.locator('[data-exercise-id$="-neck"]')).toHaveCount(0);
+  // A session started on 4.1 keeps its own stored exercises.
+  await page.evaluate(async () => {
+    const {resolveExercise} = await import('/src/training.js');
+    const {setActiveSession} = await import('/src/db.js');
+    await setActiveSession({dayId:'mo',planVersion:'4.1',startedAt:new Date().toISOString(),entries:{},planSnapshot:{exercises:[resolveExercise('mo-neck')],optional:[]}});
+  });
+  await page.reload();
   const thumbnail=page.locator('.exercise-thumbnail[data-exercise-id="mo-neck"]');
   await thumbnail.click();
   const dialog=page.getByRole('dialog');
@@ -443,4 +454,48 @@ test('editing a split-sided history set keeps the other side and older common-si
  await page.getByRole('button',{name:'Bearbeiten',exact:true}).nth(1).click();
  await expect(page.getByText(/Dieser ältere Satz enthält einen gemeinsamen Wert/)).toBeVisible();
  await expect(page.getByLabel('Wiederholungen',{exact:true})).toHaveValue('8');
+});
+
+test('jump measurement persists through reload and revising a set, variants stay distinct',async ({page})=>{
+  await open(page);
+  await page.getByRole('link',{name:'Einstellungen',exact:true}).click();
+  await page.getByLabel('Sprung in Ganzkörper A').selectOption('broad');
+  await expect(page.getByRole('status')).toContainText('Gespeichert');
+  await page.getByRole('link',{name:'Training',exact:true}).click();
+  await start(page);
+  await expect(page.getByRole('heading',{name:'Standweitsprung',exact:true})).toBeVisible();
+  await expect(page.getByText(/hinteren Ferse messen/).first()).toBeVisible();
+  const cm=page.getByLabel('Satz 1 Weite in cm');
+  await cm.fill('208');
+  await page.getByLabel('Satz 1 Wiederholungen',{exact:true}).fill('3');
+  await page.getByRole('button',{name:'Satz 1 speichern',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Satz 1 wieder öffnen'})).toBeVisible();
+  await page.reload();
+  await expect(cm).toHaveValue('208');
+  await page.getByRole('button',{name:'Satz 1 wieder öffnen'}).click();
+  await cm.fill('211');await page.getByRole('button',{name:'Satz 1 speichern',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Satz 1 wieder öffnen'})).toBeVisible();
+  await page.getByRole('button',{name:'‹ Übersicht'}).click();
+  page.once('dialog',d=>d.accept());
+  await page.getByRole('button',{name:'Beenden / verkürzt speichern'}).click();
+  await page.getByRole('heading',{name:'Hallo, Jona'}).waitFor();
+  await page.goto('/#/progress/mo-jump~broad');
+  await expect(page.getByText(/Weite 211 cm/)).toBeVisible();
+});
+
+test('rope has its own instructions, validates real efforts and keeps the original work on reload',async ({page})=>{
+  await open(page);
+  await page.evaluate(async ()=>(await import('/src/db.js')).setProgramState({currentDayOrder:1,currentCycle:1}));
+  await page.goto('/#/workout');
+  await page.getByRole('button',{name:/^Training beginnen/}).click();
+  await expect(page.getByRole('heading',{name:'Seilspringen mit Gehpausen'})).toBeVisible();
+  await page.getByLabel('Gesamtdauer mit Gehen (min)').fill('1');
+  await page.getByLabel('Geschaffte Sprungrunden').fill('4');
+  await page.getByRole('button',{name:'Speichern',exact:true}).click();
+  await expect(page.getByRole('alert')).toContainText('Sprungzeit');
+  await page.getByLabel('Gesamtdauer mit Gehen (min)').fill('15');
+  await page.getByRole('button',{name:'Speichern',exact:true}).click();
+  await expect(page.locator('.logged-set-row')).toContainText('4 × 30 s');
+  await page.reload();
+  await expect(page.locator('.logged-set-row')).toContainText('4 × 30 s');
 });

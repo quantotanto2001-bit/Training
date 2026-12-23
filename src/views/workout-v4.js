@@ -1,10 +1,12 @@
+import { DAY_NOTES, POGO, supportsPlanning } from '../program.js';
+import { guideFor, measuresFor } from '../coaching.js';
 import { renderExerciseThumbnail, closeExerciseMedia } from '../exerciseMedia.js';
 import { h, navIcon, fmtRestRange, fmtMinSec } from '../ui.js';
 import { PLAN, TYPES } from '../plan.js';
 import { getActiveSession, setActiveSession, clearActiveSession, getExerciseHistory, getAllSessionLogs, getExerciseNote, setExerciseNote, getSettings, saveSettings, uid } from '../db.js';
 import { getCurrentDay, completeCurrentDay } from '../state.js';
 import { PLAN_VERSION, currentExerciseMedia, buildSessionPlan, defaultMinutes, timeOptions, alternativesFor, resolveExercise, sessionExercises, plannedSets, prescription, sessionMinutes, replanRemaining, remainingSeconds, restSeconds, GROUP_LABELS, SCIENCE_LINKS } from '../training.js';
-import { progressionFor, setDefaults } from '../progression.js';
+import { progressionFor, setDefaults, comparePerformance } from '../progression.js';
 import { buildSetForm, formatLoggedSet } from '../setForms.js';
 import { renderWarmupBox, renderVideoCard } from './workout-helpers.js';
 import { RestTimer } from '../timer.js';
@@ -23,7 +25,7 @@ const suggestionHeading = status => ({
   increase: 'Steigerung möglich', keep: 'Gewicht bestätigen', difficulty: 'Schwierigkeit prüfen',
   adjust: 'Belastung anpassen', plateau: 'Verlauf prüfen', quality: 'Schnell und sauber',
   hold: 'Position und Widerstand bestätigen', skill: 'Kontrollierte Versuche',
-  cardio: 'Dauer und Intensität bestätigen', mobility: 'Kontrollierter Bewegungsumfang',
+  conditioning: 'Runden gleichmäßig halten', cardio: 'Dauer und Intensität bestätigen', mobility: 'Kontrollierter Bewegungsumfang',
 })[status] || 'Vorschlag für heute';
 
 function exerciseSummary(ex) {
@@ -121,7 +123,7 @@ export async function renderWorkout() {
   }
   function timeControls() {
     const plan = active.planSnapshot;
-    if (started && !['4.0', '4.1'].includes(active.planVersion)) return h('p', { class: 'muted small' }, 'Diese ältere laufende Einheit behält ihre ursprünglichen Vorgaben. Neue Einheiten haben ein änderbares Zeitbudget.');
+    if (started && !supportsPlanning(active.planVersion)) return h('p', { class: 'muted small' }, 'Diese ältere laufende Einheit behält ihre ursprünglichen Vorgaben. Neue Einheiten haben ein änderbares Zeitbudget.');
     return h('div', {}, [h('p', { class: 'card-label' }, started ? 'Zeitbudget für die ganze Einheit · ohne Unterbrechungen' : 'Trainingsdauer'), h('div', { class: 'time-options', 'aria-label': 'Trainingsdauer' }, timeOptions(day).map(min => h('button', {
       class: 'time-option' + (plan.budgetMinutes === min ? ' selected' : ''), 'aria-pressed': String(plan.budgetMinutes === min), onclick: async () => {
         const currentId = exercises()[stepIndex]?.id;
@@ -143,7 +145,8 @@ export async function renderWorkout() {
     box.appendChild(clockLabel);
     if (timing.samples >= 3) box.appendChild(h('p', { class: 'muted small' }, `Zeitplanung berücksichtigt ${timing.samples} vollständig erfasste Einheiten${timing.factor > 1 ? ' und deinen bisherigen Zeitbedarf' : ''}.`));
     if (plan.warning) box.appendChild(h('p', { class: 'hint-box small' }, plan.warning));
-    if (day.warmupGeneral) box.appendChild(detail('Aufwärmen', [h('p', { class: 'small' }, day.warmupGeneral)]));
+    const warmup = active.planVersion === PLAN_VERSION ? DAY_NOTES[day.id][1] : day.warmupGeneral;
+    if (warmup) box.appendChild(detail('Aufwärmen', [h('p', { class: 'small' }, warmup)]));
     const list = h('div', { class: 'workout-exercise-list' });
     exercises().forEach((ex, i) => list.appendChild(h('div', { class: 'workout-exercise-row' }, [
       renderExerciseThumbnail(presentedExercise(ex)),
@@ -194,6 +197,7 @@ export async function renderWorkout() {
         h('p', { class: 'exercise-prescription' }, exerciseSummary(ex)),
       ]),
     ]);
+    if (ex.jumpMode || ex.activity || ex.id === 'sa-pogo') box.appendChild(h('p', { class: 'movement-cue' }, ex.id === 'sa-pogo' ? POGO : ex.note));
     const suggestionBox = h('section', { class: 'today-suggestion', 'aria-label': 'Vorschlag für heute' }, [h('p', { class: 'suggestion-heading' }, suggestionHeading(suggestion.status)), ...(suggestion.suggestedWeight != null ? [h('button', { class: 'btn btn-tappable btn-small', onclick: async () => {
       for (let i = 0; i < plannedSets(ex); i++) if (!work(entry).some(s => s.slotIndex === i)) entry.drafts[i] = { ...entry.drafts[i], weightKg: suggestion.suggestedWeight };
       await persist(); await render();
@@ -218,6 +222,12 @@ export async function renderWorkout() {
       active.planSnapshot.estimatedMinutes = sessionMinutes(exercises(), day.isFullBody, active.planSnapshot.timingFactor || 1);
       await persist(); await render();
     } }, `Heute ${suggestion.suggestedSets} Sätze testen`));
+    if (guideFor(ex)) {
+      if (ex.type === TYPES.STRENGTH && suggestion.status !== 'difficulty') suggestionDetails.appendChild(h('p', { class: 'small' }, guideFor(ex)));
+      else suggestionBox.appendChild(h('p', { class: 'small next-cue' }, guideFor(ex)));
+    }
+    if (last && ex.type === TYPES.STRENGTH && suggestion.status === 'keep') suggestionBox.appendChild(h('p', { class:'small next-cue' }, suggestion.text));
+    if (ex.type === TYPES.STRENGTH && ex.targetRIR) suggestionBox.appendChild(h('p', { class: 'small next-cue' }, '1–2 saubere Wiederholungen in Reserve lassen. Bei kürzerer Bewegung oder Technikverlust stoppen.'));
     suggestionBox.appendChild(suggestionDetails);
     // Actionable changes belong above the inputs. Keep routine tips below them.
     const showFirst = !ex.sets || !['keep', 'no-data', 'mobility', 'hold', 'quality', 'skill'].includes(suggestion.status);
@@ -280,6 +290,11 @@ export async function renderWorkout() {
       ]));
     }
     if (!showFirst) box.appendChild(suggestionBox);
+    if (completed(ex) && ex.type !== TYPES.STRENGTH && last) {
+      const current = { ...entry, setup: entry.setup, exercise: ex };
+      const result = comparePerformance(ex, current, last);
+      if (result) box.appendChild(h('p', { class: 'next-training-note', role: 'status' }, result.text));
+    }
     if (completed(ex) && ex.type === TYPES.STRENGTH) {
       const next = progressionFor(ex, { sets: entry.sets, plannedSets: entry.plannedSets, status: 'completed', rirReliable: true, feedback: entry.feedback, quality: entry.quality }, note.increment);
       const title = next.status === 'increase' ? (next.suggestedWeight != null ? `Nächstes Mal: ${loadText(ex, next.suggestedWeight)} versuchen` : 'Nächstes Mal: Gewicht erhöhen') : next.status === 'difficulty' ? 'Ziel erreicht · Schwierigkeit prüfen' : 'Nächstes Mal: Gewicht bestätigen';
@@ -292,14 +307,14 @@ export async function renderWorkout() {
     clockLabel = h('p', { class: 'muted small workout-clock' }, clockText());
     box.appendChild(detail('Zeitbudget ändern', [clockLabel, timeControls(), ...(active.planSnapshot.warning ? [h('p', { class: 'hint-box small' }, active.planSnapshot.warning)] : [])]));
     if (last) box.appendChild(detail('Letzte Einheit', [h('p', { class: 'small' }, last.sets.filter(s => !s.isWarmup).map(s => formatLoggedSet(ex, s)).join(' · '))]));
-    const setup = h('input', { type: 'text', value: entry.setup, placeholder: ex.tracking === 'neck' ? 'Handposition und Gegenhalten' : 'Ringhöhe, Sitzposition, Unterstützung', disabled: entry.sets.length ? '' : null });
+    const setup = h('input', { type: 'text', value: entry.setup, placeholder: ex.type === TYPES.SKILL ? 'z. B. an der Wand, Tuck oder frei' : ex.tracking === 'neck' ? 'Handposition und Gegenhalten' : 'Ringhöhe, Sitzposition, Unterstützung', disabled: entry.sets.length ? '' : null });
     const text = h('input', { type: 'text', value: note.note || '', placeholder: 'Deine Notiz' });
     const saveNote = () => setExerciseNote(ex.id, { ...note, setup: setup.value.trim(), note: text.value });
     setup.addEventListener('change', async () => { entry.setup = setup.value.trim(); entry.drafts = {}; await saveNote(); await persist(); await render(); });
     text.addEventListener('change', saveNote);
     box.appendChild(detail(ex.tracking === 'neck' ? 'Widerstand / Handposition' : 'Aufbau und Notizen', [h('label', { class: 'field' }, [h('span', {}, 'Vergleichbarer Aufbau'), setup]), h('p', { class: 'muted small' }, 'Ein geänderter Aufbau beginnt eine eigene Vergleichsreihe. Nach gespeicherten Sätzen bleibt er für diese Einheit fest.'), h('label', { class: 'field' }, [h('span', {}, 'Notiz'), text]), ...(note.nextTimeIntent ? [h('p', { class: 'small' }, 'Frühere Vormerkung: ' + note.nextTimeIntent)] : [])]));
     const alternatives = alternativesFor(ex.slotId || ex.id);
-    if (alternatives.length && ['4.0', PLAN_VERSION].includes(active.planVersion)) {
+    if (alternatives.length && supportsPlanning(active.planVersion)) {
       const choices = [...(ex.slotId !== 'do-pistol' ? [{ key: '', name: resolveExercise(ex.slotId || ex.id).name }] : []), ...alternatives];
       box.appendChild(detail('Passende Ersatzübung', [h('p', { class: 'muted small' }, `Trainingsaufgabe: ${GROUP_LABELS[ex.group]}. Varianten haben eigene Lastverläufe; ihre Wirkung ist nicht völlig identisch.`), ...(entry.sets.length ? [h('p', { class: 'small' }, 'Für einen Wechsel zuerst die Sätze dieser Übung wieder öffnen.')] : choices.map(choice => h('button', { class: 'optional-row', onclick: async () => {
         const replacement = resolveExercise(ex.slotId || ex.id, choice.key); replacement.sets = ex.sets; replacement.core = ex.core; replacement.dosage = prescription(replacement);
@@ -349,13 +364,16 @@ function setTable(ex, entry, last, onSave, saveDraft) {
   const spec = loadSpec(ex), hasWeight = !!spec;
   const hasReps = !!ex.reps, hasHold = !!ex.holdSec;
   const sideCount = ex.perSide ? 2 : 1;
-  const style = `--fields: ${Number(hasWeight) + (Number(hasReps) + Number(hasHold)) * sideCount}`;
+  const measures = measuresFor(ex);
+  const inlineJump = !!ex.jumpMode;
+  const style = `--fields: ${Number(hasWeight) + Number(inlineJump) + (Number(hasReps) + Number(hasHold)) * sideCount}`;
   const help = detail(spec ? spec.label : 'Links und rechts', [...(spec ? [h('p', { class: 'muted small' }, spec.hint)] : []), ...(ex.perSide ? [h('p', { class: 'muted small' }, 'Links und rechts getrennt eintragen. Mit der schwächeren Seite beginnen; für Gewichtsvorschläge zählt der kleinere Wert.')] : [])]);
   help.classList.add('weight-convention');
   const weightHeader = spec?.kind === 'added' ? 'Zusatz-kg' : spec?.short;
   if (spec?.required || ex.perSide) wrap.appendChild(help);
   const targetHeader = (label, range) => h('span', {}, [h('span', {}, label), h('small', { class: 'set-target' }, `${range.min}–${range.max}`)]);
-  wrap.appendChild(h('div', { class: 'set-table-header', style }, [h('span', {}, 'Satz'), ...(hasWeight ? [h('span', {}, weightHeader)] : []), ...(hasReps ? (ex.perSide ? ['Links', 'Rechts'] : ['Wdh.']).map(label => targetHeader(label, ex.reps)) : []), ...(hasHold ? (ex.perSide ? ['Links', 'Rechts'] : ['Sek.']).map(label => targetHeader(label, ex.holdSec)) : []), h('span', {}, '')]));
+  wrap.appendChild(h('div', { class: 'set-table-header', style }, [h('span', {}, 'Satz'), ...(hasWeight ? [h('span', {}, weightHeader)] : []), ...(hasReps ? (ex.perSide ? ['Links', 'Rechts'] : [ex.id === 'sa-pogo' ? 'Kontakte' : 'Wdh.']).map(label => targetHeader(label, ex.reps)) : []), ...(hasHold ? (ex.perSide ? ['Links', 'Rechts'] : ['Sek.']).map(label => targetHeader(label, ex.holdSec)) : []), ...(inlineJump ? [h('span', {}, measures[0][1] + ' (cm)')] : []), h('span', {}, '')]));
+  if (inlineJump) wrap.appendChild(h('p', { class: 'muted small' }, 'Optional je Satz den besten stabilen Sprung in cm eintragen.'));
   const rows = work(entry), defaults = setDefaults(ex, rows, last), allDetails = [];
   const count = Math.max(plannedSets(ex) + (entry.extraSets || 0), ...rows.map(s => (s.slotIndex ?? 0) + 1));
   const nextSlot = Array.from({ length: count }, (_, i) => i).find(i => !rows.some(s => s.slotIndex === i));
@@ -381,6 +399,17 @@ function setTable(ex, entry, last, onSave, saveDraft) {
         if (ex.perSide) { add(key + 'Left', label + ' links', '1', '–'); add(key + 'Right', label + ' rechts', '1', '–'); }
         else add(key, label, '1', '–');
       }
+      if (inlineJump) add('jumpCm', measures[0][1] + ' in cm', '0.5', '–');
+    }
+    let metrics;
+    if (measures.length && !inlineJump && !legacyLogged) {
+      metrics = h('div', { class: 'range-inputs' });
+      for (const [key, label] of measures) {
+        const input = h('input', { type:'number', min:'0', step:'0.5', inputmode:'decimal', value:values[key] ?? '', placeholder:'–', 'aria-label':'Satz ' + (i+1) + ' ' + label + ' in cm', disabled:logged ? '' : null });
+        fields[key] = input;
+        input.addEventListener('input', () => { draft[key] = num(input); saveDraft(); });
+        metrics.appendChild(h('label', { class: 'field' }, [h('span', {}, label + ' (cm, optional)'), input]));
+      }
     }
     const error = h('p', { class: 'small save-error', role: 'alert', hidden: '' });
     row.appendChild(h('button', { class: 'set-check-btn' + (logged ? ' set-check-btn-done' : ''), 'aria-label': `Satz ${i + 1} ${logged ? 'wieder öffnen' : 'speichern'}`, onclick: async () => {
@@ -394,7 +423,9 @@ function setTable(ex, entry, last, onSave, saveDraft) {
     }, title: logged ? 'Satz ändern' : 'Satz speichern' }, [
       h('span', { class: 'set-circle' }, logged ? navIcon('check') : []),
     ]));
-    wrap.append(row, error);
+    wrap.appendChild(row);
+    if (metrics) wrap.appendChild(metrics);
+    wrap.appendChild(error);
     if (!logged) {
       const extras = [h('label', { class: 'field field-checkbox' }, [h('input', { type: 'checkbox', checked: draft.technikverlust ? '' : null, onchange: e => { draft.technikverlust = e.target.checked; saveDraft(); } }), h('span', {}, 'Ausführung / Bewegungsumfang ließ nach')])];
       if (ex.type === TYPES.STRENGTH) extras.unshift(h('label', { class: 'field' }, [h('span', {}, 'RIR · verbleibende saubere Wiederholungen'), h('select', { 'aria-label': `RIR Satz ${i + 1}`, onchange: e => { draft.rir = e.target.value || null; saveDraft(); } }, ['', '0', '1', '2', '3', '4+', 'Versagen'].map(v => h('option', { value: v, selected: (draft.rir || '') === v ? '' : null }, v || 'Keine Angabe')))]));
@@ -423,6 +454,8 @@ function singleForm(ex, entry, last, onSave, saveDraft) {
   wrap.append(form.el, error, h('button', { class: 'btn btn-primary', onclick: async () => {
     if (work(entry).length) return;
     const values = form.read();
+    const issue = validateSet(ex, values);
+    if (issue) { error.hidden = false; error.textContent = issue; return; }
     if ((ex.type === TYPES.CARDIO && !positive(values.durationSec)) || (ex.type === TYPES.SKILL && !positive(values.holdSec) && !positive(values.reps)) || (ex.type === TYPES.FINISHER && !positive(values.rounds))) { error.hidden = false; error.textContent = 'Bitte tatsächlich absolvierte Dauer, Versuche oder Runden eintragen.'; return; }
     entry.sets.push({ ...values, isWarmup: false, loggedAt: new Date().toISOString() }); entry.formDraft = {}; await onSave(true);
   } }, 'Speichern'));
