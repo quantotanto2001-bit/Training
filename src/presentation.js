@@ -1,5 +1,5 @@
 // Presentation only: stored IDs, prescriptions and historical names stay intact.
-export const APP_VERSION = '5.0.0';
+export const APP_VERSION = '5.1.0';
 
 const DAYS = {
   mo: ['Ganzkörper A', 'Kraft & Schnellkraft'],

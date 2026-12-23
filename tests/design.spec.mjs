@@ -171,7 +171,7 @@ test('each exercise and equipment variant shows one original pose from its own a
     await Promise.all([...sheet.querySelectorAll('img')].map(img => img.decode()));
     return byId.size;
   });
-  expect(count).toBe(64);
+  expect(count).toBe(63);
   await page.locator('#contact-sheet').screenshot({path: `test-results/previews/poses-${info.project.name}.png`, scale: 'css'});
 });
 

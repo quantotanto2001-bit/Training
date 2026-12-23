@@ -22,7 +22,9 @@ test('60/30 reserves distinct athletic tasks and realistic time', () => {
   assert.equal(m[0].activity,'walk');
   for(const cardio of [d[0],m[0]]) assert.equal(cardio.durationSec.min,900);
   assert.deepEqual(b.slice(0,2).map(e=>e.id),['do-handstand','do-lsit']);
-  assert.deepEqual(c.slice(0,4).map(e=>e.id),['sa-pogo','sa-explosivepullup','sa-rotpower','mo-gobletsquat']);
+  assert.deepEqual(c.slice(0,3).map(e=>e.id),['sa-pogo','sa-explosivepullup','mo-gobletsquat']);
+  assert.deepEqual(c.map(e=>e.sets),[2,3,3,3,3,3]);
+  assert.ok(m.some(ex => ex.id === 'mo-extrot'));
   assert.equal(c[0].sets,2); assert.equal(motionFor(c[0]).directory,'pogo');
   assert.ok(f.some(e=>e.id==='do-pancake'));
   for(const [i,day] of PLAN.entries()) assert.ok(session(i).estimatedMinutes <= (day.isFullBody ? 60 : 30));
@@ -35,12 +37,12 @@ test('each new exercise has progression guidance, with no neck blocks even in ex
     const all=p.exercises.concat(p.optional);
     assert.equal(new Set(all.map(ex=>ex.id)).size,all.length);
     for(const ex of all) {
-      assert.notEqual(ex.group,'neck'); assert.ok(!ex.directions);
+      assert.notEqual(ex.slotId,'sa-rotpower'); assert.notEqual(ex.group,'neck'); assert.ok(!ex.directions);
       assert.ok(guideFor(ex), ex.id);
     }
   }
   for(const ex of allExercises()) for(const alt of alternativesFor(ex.id)) assert.ok(guideFor(resolveExercise(ex.id,alt.key)),alt.key);
-  for(const version of ['4.0','4.1','5.0']) assert.ok(supportsPlanning(version));
+  for(const version of ['4.0','4.1','5.0','5.1']) assert.ok(supportsPlanning(version));
 });
 
 test('jump distance, height and pogo contacts are independent and require comparable attempts', () => {

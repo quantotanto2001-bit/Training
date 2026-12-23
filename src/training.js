@@ -108,7 +108,7 @@ const CORE = {
   fr: ['fr-cossack', 'fr-adductor', 'fr-middlesplit', 'mo-calf'],
 };
 const PRIORITY = {
-  mo: ['mo-jump'], do: ['do-lsit', 'do-hipthrust'], sa: ['sa-rotpower'],
+  mo: ['mo-jump'], do: ['do-lsit', 'do-hipthrust'], sa: [],
   di: [], mi: ['mi-thoracic', 'mi-wrist'], fr: ['do-straddlegm', 'do-pancake'],
 };
 const EXTRAS = {
@@ -159,7 +159,7 @@ export function buildSessionPlan(day, minutes = defaultMinutes(day), settings = 
     const e = configureExercise(resolveExercise(id, chosen), settings);
     e.core = core;
     e.targetSets = e.sets;
-    if (day.isFullBody && minutes <= 60 && ['sa-pogo', 'mo-jump', 'sa-rotpower', 'do-lsit'].includes(id)) e.targetSets = 2;
+    if (day.isFullBody && minutes <= 60 && ['sa-pogo', 'mo-jump', 'do-lsit'].includes(id)) e.targetSets = 2;
     if (id === 'mo-jump') e.targetSets = Math.min(e.targetSets, 3);
     if (day.id === 'mi' && id === 'mo-extrot' && minutes <= 30) e.targetSets = 1;
     if (e.sets) e.sets = Math.min(e.sets, day.isFullBody ? 2 : 1);

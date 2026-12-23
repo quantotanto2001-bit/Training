@@ -1,6 +1,6 @@
 // Configuration for new sessions. Saved workouts keep their own prescription.
-export const PROGRAM_VERSION = '5.0';
-export const supportsPlanning = version => ['4.0', '4.1', PROGRAM_VERSION].includes(version);
+export const PROGRAM_VERSION = '5.1';
+export const supportsPlanning = version => ['4.0', '4.1', '5.0', PROGRAM_VERSION].includes(version);
 export const JUMPS = [['vertical', 'Vertikalsprung aus dem Stand'], ['broad', 'Standweitsprung']];
 export const ENDURANCE = [
   ['rope', 'Seilspringen mit Gehpausen'], ['walk', 'Zügiges Gehen'],
@@ -11,7 +11,7 @@ export const DAY_NOTES = {
   di: ['Kondition und vorderer Spagat', 'Beginne ruhig. Die angegebene Ausdauerzeit umfasst die Erholung zwischen den Intervallen. Danach kontrolliert in die Dehnungen gehen.'],
   do: ['Balance, Stützkraft und Überkopfdrücken', 'Handgelenke und Schultern mobilisieren. Bei den Skills vor deutlichem Technikverlust aufhören.'],
   mi: ['Grundlagenausdauer, Schulter und Hüfte', 'Locker beginnen und ein Tempo wählen, bei dem du in ganzen Sätzen sprechen kannst.'],
-  sa: ['Kurze Bodenkontakte, explosive Züge und Rotation', 'Sprunggelenke und Schultern aufwärmen. Mit kleinen beidbeinigen Sprüngen und leichten Zügen beginnen. Zwischen schnellen Sätzen gut erholen.'],
+  sa: ['Kurze Bodenkontakte, explosive Züge und beidbeinige Kniebeugen', 'Sprunggelenke und Schultern aufwärmen. Mit kleinen beidbeinigen Sprüngen und leichten Zügen beginnen. Zwischen schnellen Sätzen gut erholen.'],
   fr: ['Seitlicher Spagat, Grätschsitz und Waden', 'Mit lockeren Gewichtsverlagerungen beginnen. Tiefe nur so weit steigern, wie du sie selbst kontrollieren kannst.'],
 };
 

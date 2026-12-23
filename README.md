@@ -2,7 +2,7 @@
 
 Private Trainingsplanung als statische, offlinefähige Web-App: [App öffnen](https://quantotanto2001-bit.github.io/Training/).
 
-## App und Plan 5.0
+## App und Plan 5.1
 
 Die Standardauswahl verbindet Kraft und Athletik. Der Zyklus läuft unabhängig von Wochentagen. Das Zeitbudget schließt Aufwärmen und Satzpausen ein. Eine neu gestartete Einheit erhält eine Momentaufnahme. Laufende und frühere Einheiten behalten ihre damaligen Übungen und Eingaben.
 
@@ -12,10 +12,10 @@ Die Standardauswahl verbindet Kraft und Athletik. Der Zyklus läuft unabhängig 
 | Ausdauer und Spagat | 30 Min | 15 Min Seilspringen mit Gehpausen, aktives Beinheben, Hüftbeuger und vorderer Spagat |
 | Ganzkörper B | 60 Min | 5 Min Handstand, 2 Sätze L-Sit, 2 Sätze Step-ups, je 3 Sätze Bankdrücken, Ringrudern und Schulterdrücken, 2 Sätze Hip Thrusts |
 | Ausdauer und Beweglichkeit | 30 Min | 15 Min zügiges Gehen, Schulterkreise, Hüftrotation, Außenrotation am Kabel, Brustwirbelsäule und Handgelenke |
-| Ganzkörper C | 60 Min | 2 Sätze Pogo Jumps, 3 Sätze explosive Klimmzüge, 2 Sätze Kabelrotation, je 3 Sätze Goblet Squats und Ringliegestütze, je 2 Sätze Kabelrudern und Beinheben im Hang |
+| Ganzkörper C | 60 Min | 2 Sätze Pogo Jumps, 3 Sätze explosive Klimmzüge, je 3 Sätze Goblet Squats, Ringliegestütze, Kabelrudern und Beinheben im Hang |
 | Beweglichkeit und Beine | 30 Min | Cossack Squats, Adduktoren, Wadenheben, Grätschsitz und seitlicher Spagat |
 
-- Der neue Plan enthält auch unter den Ergänzungen keine Nacken-Isometrien. Die alte Übungsdatenbank bleibt zur Anzeige vorhandener Protokolle erhalten.
+- Nacken-Isometrien und explosive Kabelrotation sind auch aus den Ergänzungen entfernt. Die kontrollierte Außenrotation der Schulter in Einheit 4 bleibt erhalten. Die alte Übungsdatenbank bleibt zur Anzeige vorhandener Protokolle erhalten.
 - In den Einstellungen stehen Vertikalsprung und Standweitsprung zur Wahl. Die beste saubere Höhe bzw. Weite je Satz wird in cm dokumentiert. Die Pogo-Sprünge in C sind kleine, wiederholte Sprünge am Platz mit kurzem Bodenkontakt. Nur als sauber markierte Sätze werden als Kontaktzahl verglichen.
 - Einheit 2 bietet Seilspringen mit Gehpausen, zügiges Gehen, Radfahren oder Schattenboxen. Einheit 4 bleibt ohne Sprungintervalle. Der Seiltimer beginnt mit 2 Minuten Gehen und wechselt fünfmal zwischen 30 Sekunden Springen und 60 Sekunden Gehen. Die übrige Zeit dient dem zügigen Gehen. Weniger Runden sind möglich. Der Timer speichert keine Leistung.
 - Übungsspezifische Hinweise stehen im Plan, im Training und im Verlauf. Für Spagate und Grätschsitz lassen sich Bodenabstände ergänzen. Für Wandhandstand und freien Stand getrennte Aufbauten verwenden. Gleiches gilt für unterschiedliche Höhen, Griffe oder Hilfen.

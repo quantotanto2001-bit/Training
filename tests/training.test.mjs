@@ -90,11 +90,11 @@ test('three sets of seven at five kg trigger progression only at the upper rep t
 test('all 67 legacy movements and the new prescription keep accurate offline media',()=>{
  const exercises=[...PLAN.flatMap(day=>{const p=buildSessionPlan(day,timeOptions(day).at(-1));return [...p.exercises,...p.optional];}),...allExercises().flatMap(ex=>alternativesFor(ex.id).map(a=>resolveExercise(ex.id,a.key)))];
  const ids=[...new Set(exercises.map(ex=>ex.id))];
- assert.equal(ids.length,64);
+ assert.equal(ids.length,63);
  // Cardio uses a protocol, not the legacy running animation.
  assert.deepEqual(ids.filter(id=>!motionFor({id})).sort(),['di-cardio~rope','mi-cardio~walk']);
  const animated = ids.filter(id=>motionFor({id}));
- const legacy = [...animated.filter(id=>id!=='mo-jump~vertical'),'mo-jump','mo-neck','do-neck','sa-neck','di-cardio','mi-cardio'];
+ const legacy = [...animated.filter(id=>id!=='mo-jump~vertical'),'mo-jump','mo-neck','do-neck','sa-neck','sa-rotpower','di-cardio','mi-cardio'];
  assert.equal(new Set(legacy).size,67);
  const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
  for(const id of new Set([...animated, ...legacy])){

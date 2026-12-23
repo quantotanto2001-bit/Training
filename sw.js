@@ -1,4 +1,4 @@
-const CACHE_NAME = 'universal-athlete-v5-0-training-1';
+const CACHE_NAME = 'universal-athlete-v5-1-training-1';
 const APP_SHELL = [
   './',
   './index.html',
