@@ -260,7 +260,7 @@ export function replanRemaining(session, day, minutes, now = Date.now()) {
     candidate.sets--;
   }
   while (!fits()) {
-    const cardio = plan.exercises.find(ex => ex.type === TYPES.CARDIO && !done(ex).length && !Object.values(entries[ex.id]?.formDraft || {}).some(v => v != null && v !== '') && ex.durationSec.min > 600);
+    const cardio = plan.exercises.find(ex => ex.type === TYPES.CARDIO && !done(ex).length && !entries[ex.id]?.blockClock && !Object.values(entries[ex.id]?.formDraft || {}).some(v => v != null && v !== '') && ex.durationSec.min > 600);
     if (!cardio) break;
     cardio.durationSec.min = Math.max(600, cardio.durationSec.min - 300);
     cardio.durationSec.max = cardio.durationSec.min;
@@ -297,5 +297,5 @@ export const SCIENCE_LINKS = [
   { label: 'Trainingsumfang: Nutzen und abnehmender Zusatznutzen', url: 'https://link.springer.com/article/10.1007/s40279-025-02344-w' },
   { label: 'Wiederholungsreserve und Muskelaufbau', url: 'https://link.springer.com/article/10.1007/s40279-024-02069-2' },
   { label: 'Kraft- und Ausdauertraining kombinieren', url: 'https://link.springer.com/article/10.1007/s40279-021-01587-7' },
-  { label: 'Nackenkraft: systematische Übersicht', url: 'https://pubmed.ncbi.nlm.nih.gov/39242177/' },
+  { legacy: true, label: 'Nackenkraft: systematische Übersicht', url: 'https://pubmed.ncbi.nlm.nih.gov/39242177/' },
 ];

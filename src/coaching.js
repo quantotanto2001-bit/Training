@@ -3,7 +3,7 @@ const GUIDES = {
   'mo-pullup': 'Aus demselben ruhigen Hang bis zur gleichen Höhe ziehen. Oben im Zielbereich zuerst wenig Zusatzgewicht am Gürtel ergänzen.',
   'mo-dip': 'Ringabstand und kontrollierte Tiefe beibehalten. Erst bei sicherem Stütz am oberen Wiederholungsziel Zusatzgewicht ergänzen.',
   'mo-splitsquat': 'Gleiche Schrittlänge und Tiefe auf beiden Seiten. Erst wenn beide Beine das Ziel erreichen, je Hantel steigern.',
-  'mo-gobletsquat': 'Tiefe und aufliegende Füße beibehalten. Am oberen Ziel die einzelne Hantel schwerer wählen. Wenn der Griff begrenzt, dies im Aufbau vermerken.',
+  'mo-gobletsquat': 'Tiefe und aufliegende Füße beibehalten. Am oberen Ziel die einzelne Hantel schwerer wählen. Wenn der Griff begrenzt, den Aufbau vermerken.',
   'mo-rdl': 'Den Umkehrpunkt am Schienbein merken. Bei gleichem Hüftknick und stabiler Rückenposition die Last erhöhen.',
   'mo-nordic': 'Die Stelle merken, ab der du dich mit den Händen abfängst. Erst bei gleicher Kontrolle weiter absenken oder weniger Bandhilfe nutzen. Eine neue Hilfe als anderen Aufbau erfassen.',
   'mo-calf': 'Mit gleicher Stufenhöhe unten kurz pausieren und jedes Mal gleich hoch kommen. Erst dann Zusatzlast erhöhen.',

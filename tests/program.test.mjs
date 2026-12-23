@@ -96,3 +96,13 @@ test('rope interval timer follows real second boundaries and does not add minute
   assert.equal(blockPhase(first(2),300).remaining,0);
   assert.equal(first(2,{focus:'skills'}).durationSec.min,600);
 });
+
+test('strength goals fit today’s set count, reward real effort and respect reported RIR',()=>{
+  const pull = session(0).exercises.find(e=>e.id==='mo-pullup');
+  const previous = (n,reps,rir) => ({sets:Array.from({length:n},()=>({reps,rir,weightKg:5,weightConvention:'added'})),rirReliable:true,plannedSets:n});
+  assert.match(progressionFor(pull,previous(3,5,'2')).text,/16 saubere/);
+  assert.match(progressionFor(pull,previous(3,5,'4+')).text,/mindestens drei/);
+  assert.match(progressionFor(pull,previous(4,6,'2')).text,/Satzzahl/);
+  assert.equal(progressionFor(pull,previous(3,7,'1'),1.25).suggestedWeight,6.25);
+  assert.equal(progressionFor(pull,previous(3,7,'0'),1.25).suggestedWeight,undefined);
+});

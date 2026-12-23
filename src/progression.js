@@ -39,7 +39,11 @@ export function progressionFor(exercise, last, increment = null, history = []) {
     const suggestedWeight = Math.round((lastWeight + step) * 100) / 100;
     return { status: 'increase', lastWeight, suggestedWeight, text: `Alle vorgesehenen Sätze${exercise.perSide ? ' auf beiden Seiten' : ''} an der oberen Wiederholungsgrenze. Bei gleicher sauberer Ausführung ${loadText(exercise, suggestedWeight)} versuchen; deinen verfügbaren Gewichtsschritt beachten.` };
   }
+  if (sets.length !== plannedSets(exercise)) return keep('Die Satzzahl hat sich geändert. Das Gewicht bei den heute geplanten Sätzen zunächst bestätigen.');
   if (exercise.reps && sets.every(s => effectiveValue(exercise,s) >= exercise.reps.min)) {
+    if (last.rirReliable && sets.every(s => ['3', '4+'].includes(String(s.rir)))) {
+      return keep('Zuletzt blieben in jedem Satz mindestens drei Wiederholungen übrig. Nutze bei gleichem Gewicht den Zielbereich bis zu 1–2 Wiederholungen Reserve. Bleibt es an der Obergrenze zu leicht, erhöhe die Last um den kleinsten Schritt.');
+    }
     const total = sets.reduce((n,s) => n + effectiveValue(exercise,s),0);
     if (sets.every(s => effectiveValue(exercise,s) <= exercise.reps.max)) {
       return keep('Bei gleichem Gewicht insgesamt ' + (total + 1) + ' saubere Wiederholungen' + (exercise.perSide ? ' je Seite' : '') + ' anpeilen. Nur steigern, wenn 1–2 Wiederholungen in Reserve bleiben.');
@@ -131,7 +135,7 @@ export function comparePerformance(ex, newer, older) {
       return { kind: 'reps', delta, text: `Bei gleichen Gewichten und gleicher Satzzahl: ${delta > 0 ? '+' : ''}${delta} Wiederholungen${ex.perSide ? ' auf der jeweils schwächeren Seite' : ''} gegenüber der vorherigen Einheit.` };
     }
   }
-  if (ex.holdSec && !ex.directions && sameLoad(a,b) && a.every((s,i) => effectiveValue(ex,s,'holdSec') != null && effectiveValue(ex,b[i],'holdSec') != null)) {
+  if (ex.holdSec && sameLoad(a,b) && a.every((s,i) => effectiveValue(ex,s,'holdSec') != null && effectiveValue(ex,b[i],'holdSec') != null)) {
     const delta = a.reduce((n,s) => n + effectiveValue(ex,s,'holdSec'),0) - b.reduce((n,s) => n + effectiveValue(ex,s,'holdSec'),0);
     return { kind: 'hold', text: `Bei gleichem Aufbau und gleicher Satzzahl: ${delta > 0 ? '+' : ''}${delta} Sekunden Haltezeit${ex.perSide ? ' auf der jeweils schwächeren Seite' : ''}. Gleichen Bewegungsumfang und Widerstand selbst bestätigen.` };
   }

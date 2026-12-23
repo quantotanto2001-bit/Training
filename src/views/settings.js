@@ -25,7 +25,7 @@ export async function renderSettings() {
     h('div', { class: 'card' }, [h('h2', {}, 'Sicherung und Wiederherstellung'), renderBackupSection()]),
     h('details', { class: 'quiet-details' }, [h('summary', {}, 'Grundlage und Quellen'),
       h('p', { class: 'small' }, 'Die Planung verwendet untersuchte Trainingsprinzipien. Übungsauswahl, Zeitverteilung und Alternativen sind praktische Ableitungen. Kein wissenschaftlich bewiesenes individuelles Optimum und keine Garantie gegen muskuläre Ungleichgewichte.'),
-      ...SCIENCE_LINKS.map(source => h('a', { class: 'source-link', href: source.url, target: '_blank', rel: 'noopener noreferrer' }, source.label + ' ↗')),
+      ...SCIENCE_LINKS.filter(source => !source.legacy).map(source => h('a', { class: 'source-link', href: source.url, target: '_blank', rel: 'noopener noreferrer' }, source.label + ' ↗')),
   ]), h('p', { class: 'muted small app-version' }, `Universal Athlete · App ${APP_VERSION} · Plan ${PLAN_VERSION} · Daten lokal auf diesem Gerät`),
   ]);
 }
