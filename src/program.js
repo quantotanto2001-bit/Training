@@ -15,7 +15,7 @@ export const DAY_NOTES = {
   fr: ['Seitlicher Spagat, Grätschsitz und Waden', 'Mit lockeren Gewichtsverlagerungen beginnen. Tiefe nur so weit steigern, wie du sie selbst kontrollieren kannst.'],
 };
 
-export const POGO = 'Beidbeinig auf der Stelle. Knie leicht gebeugt lassen und aus den Sprunggelenken kurz nach oben federn. Leise und kurz aufsetzen, sofort wieder abheben. Ein Sprung zählt als ein Kontakt.';
+export const POGO = 'Beidbeinig auf der Stelle. Knie leicht gebeugt lassen und aus den Sprunggelenken kurz nach oben federn. Leise und kurz aufsetzen, sofort wieder abheben. Jede beidbeinige Landung zählt als ein Kontakt. Bleib am Platz, ohne Anlauf oder Seil.';
 const CARDIO_CUES = {
   rope: '2 Min gehen. Dann bis zu 5 Runden mit je 30 s kleinen Seilsprüngen und 60 s Gehen. Das Seil aus den Handgelenken drehen. Die übrige Zeit zügig gehen. Bei empfindlichen Waden zum Gehen wechseln.',
   walk: 'Zügig mit natürlichem Armschwung gehen. Wähle eine Strecke, die du unter ähnlichen Bedingungen wiederholen kannst.',
@@ -49,4 +49,20 @@ export function configureExercise(ex, settings) {
     ex.note = CARDIO_CUES[mode];
   }
   return ex;
+}
+
+// Returning to the view always calculates the phase from elapsed active time.
+// The timer never counts an interval as a logged effort.
+export function blockPhase(ex, seconds) {
+  const total = ex.durationSec.min;
+  const elapsed = Math.max(0, Math.floor(seconds));
+  if (elapsed >= total) return { label: 'Block beendet', remaining: 0 };
+  if (ex.activity !== 'rope') return { label: ex.activity ? 'Ausdauer' : 'Übungszeit mit Pausen', remaining: total - elapsed };
+  if (elapsed < 120) return { label: 'Locker gehen', remaining: 120 - elapsed };
+  const cycles = Math.min(5, Math.floor((total - 120) / 90));
+  const round = Math.floor((elapsed - 120) / 90) + 1;
+  if (round > cycles) return { label: 'Zügig weitergehen', remaining: total - elapsed };
+  const offset = (elapsed - 120) % 90;
+  const jumping = offset < 30;
+  return { label: (jumping ? 'Springen' : 'Gehen') + ' · ' + round + ' von ' + cycles, remaining: (jumping ? 30 : 90) - offset };
 }

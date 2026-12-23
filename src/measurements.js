@@ -36,6 +36,10 @@ export function splitSides(ex, set) {
 }
 
 export function validateSet(ex, values, { legacySides = false, legacyWeight = false } = {}) {
+  if (ex.type === TYPES.SKILL && ex.durationSec) {
+    if ((values.reps != null && (!Number.isInteger(values.reps) || values.reps < 0)) ||
+        (values.holdSec != null && (!Number.isFinite(values.holdSec) || values.holdSec < 0))) return 'Nur ganze Versuche und gültige Haltezeiten eintragen.';
+  }
   const issue = metricError(ex, values);
   if (issue) return issue;
   if (!legacyWeight && !validWeight(ex, values.weightKg)) return 'Bitte das Gewicht gemäß der Angabe über den Sätzen eintragen.';

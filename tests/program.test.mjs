@@ -83,3 +83,16 @@ test('front split allows zero, compares each side separately, handstand tracks b
   assert.equal(comparePerformance(hs,row(hs,{holdSec:11}),row(hs,{holdSec:7})).delta,4);
   assert.equal(comparePerformance(hs,row(hs,{holdSec:11},{quality:'loss'}),row(hs,{holdSec:7})),null);
 });
+
+test('rope interval timer follows real second boundaries and does not add minutes',async()=>{
+  const {blockPhase}=await import('../src/program.js');
+  const ex=first(1);
+  assert.deepEqual(blockPhase(ex,119.9),{label:'Locker gehen',remaining:1});
+  assert.deepEqual(blockPhase(ex,120),{label:'Springen · 1 von 5',remaining:30});
+  assert.deepEqual(blockPhase(ex,150),{label:'Gehen · 1 von 5',remaining:60});
+  assert.equal(blockPhase(ex,480).label,'Springen · 5 von 5');
+  assert.equal(blockPhase(ex,570).remaining,330);
+  assert.equal(blockPhase(ex,900).remaining,0);
+  assert.equal(blockPhase(first(2),300).remaining,0);
+  assert.equal(first(2,{focus:'skills'}).durationSec.min,600);
+});

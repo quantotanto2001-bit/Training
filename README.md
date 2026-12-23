@@ -2,6 +2,26 @@
 
 Private Trainingsplanung als statische, offlinefähige Web-App: [App öffnen](https://quantotanto2001-bit.github.io/Training/).
 
+## App und Plan 5.0
+
+Die Standardauswahl verbindet Kraft und Athletik. Der Zyklus läuft unabhängig von Wochentagen. Das Zeitbudget schließt Aufwärmen und Satzpausen ein. Eine neu gestartete Einheit erhält eine Momentaufnahme. Laufende und frühere Einheiten behalten ihre damaligen Übungen und Eingaben.
+
+| Einheit | Standardbudget | Inhalt ohne persönliche Zeitkorrektur |
+| --- | --- | --- |
+| Ganzkörper A | 60 Min | 2 × 3 Einzelsprünge, je 3 Sätze Klimmzüge, Ring-Dips und Bulgarian Split Squats, je 2 Sätze RDL und Nordic Curls |
+| Ausdauer und Spagat | 30 Min | 15 Min Seilspringen mit Gehpausen, aktives Beinheben, Hüftbeuger und vorderer Spagat |
+| Ganzkörper B | 60 Min | 5 Min Handstand, 2 Sätze L-Sit, 2 Sätze Step-ups, je 3 Sätze Bankdrücken, Ringrudern und Schulterdrücken, 2 Sätze Hip Thrusts |
+| Ausdauer und Beweglichkeit | 30 Min | 15 Min zügiges Gehen, Schulterkreise, Hüftrotation, Außenrotation am Kabel, Brustwirbelsäule und Handgelenke |
+| Ganzkörper C | 60 Min | 2 Sätze Pogo Jumps, 3 Sätze explosive Klimmzüge, 2 Sätze Kabelrotation, je 3 Sätze Goblet Squats und Ringliegestütze, je 2 Sätze Kabelrudern und Beinheben im Hang |
+| Beweglichkeit und Beine | 30 Min | Cossack Squats, Adduktoren, Wadenheben, Grätschsitz und seitlicher Spagat |
+
+- Der neue Plan enthält auch unter den Ergänzungen keine Nacken-Isometrien. Die alte Übungsdatenbank bleibt zur Anzeige vorhandener Protokolle erhalten.
+- In den Einstellungen stehen Vertikalsprung und Standweitsprung zur Wahl. Die beste saubere Höhe bzw. Weite je Satz wird in cm dokumentiert. Die Pogo-Sprünge in C sind kleine, wiederholte Sprünge am Platz mit kurzem Bodenkontakt. Nur als sauber markierte Sätze werden als Kontaktzahl verglichen.
+- Einheit 2 bietet Seilspringen mit Gehpausen, zügiges Gehen, Radfahren oder Schattenboxen. Einheit 4 bleibt ohne Sprungintervalle. Der Seiltimer beginnt mit 2 Minuten Gehen und wechselt fünfmal zwischen 30 Sekunden Springen und 60 Sekunden Gehen. Die übrige Zeit dient dem zügigen Gehen. Weniger Runden sind möglich. Der Timer speichert keine Leistung.
+- Übungsspezifische Hinweise stehen im Plan, im Training und im Verlauf. Für Spagate und Grätschsitz lassen sich Bodenabstände ergänzen. Für Wandhandstand und freien Stand getrennte Aufbauten verwenden. Gleiches gilt für unterschiedliche Höhen, Griffe oder Hilfen.
+- Bei Zeitknappheit können die Schwerpunkte kürzer ausfallen oder unter den Ergänzungen erscheinen. Die Planung schätzt Zeiten anhand der Vorgaben und vollständig erfasster Einheiten. Sie bewertet weder die persönliche Belastbarkeit noch ein individuelles Optimum.
+- Die aktuelle Planung liegt in `src/training.js` und `src/program.js`. Die Übungsbeschreibungen und früheren Vorgaben in `src/plan.js` dienen als Katalog. Sie beschreiben für sich allein keine neue Einheit.
+
 ## App 4.3 · Training und Satzeingabe
 
 - Die Startseite zeigt den Zyklus, die verfügbare Zeit und die nächsten Einheiten. Das Kalendersymbol öffnet den Verlauf. Die Einträge unter „Als Nächstes“ öffnen den passenden Tag im Plan.
@@ -39,7 +59,7 @@ Private Trainingsplanung als statische, offlinefähige Web-App: [App öffnen](ht
 - Letztes Gewicht wird für dieselbe Übungsvariante und denselben Aufbau vorgelegt. Eine vorgeschlagene Steigerung wird erst auf Wunsch übernommen. Wiederholungen und RIR werden nicht als bereits geleistet vorausgefüllt.
 - Erreichst du in allen vorgesehenen Kraftsätzen die obere Wiederholungsgrenze mit gleichem Gewicht, erscheint eine Steigerungsempfehlung ohne abschließende Anstrengungsabfrage. Ein konkreter kg-Wert setzt deinen hinterlegten Gewichtsschritt voraus. Gemeldeter Technikverlust oder Training bis ans Limit verhindert eine automatische Steigerung. Mehr geplante Sätze und Last werden nicht gleichzeitig erhöht.
 - Die Satztabelle zeigt Gewicht, Wiederholungen und Speicherstatus. Technik und RIR sind gemeinsam freiwillig aufklappbar. 45 statt 60 Minuten reduziert Sätze und Ergänzungen; die Wiederholungsbereiche bleiben gleich.
-- Kraft, Schnellkraft, Fertigkeiten, Nacken und Ausdauer haben unterschiedliche Fortschrittsregeln. Nacken-Isometrie erfasst Richtung, Widerstand und Anstrengung; bloße Haltezeit ist kein Kraftmaß.
+- Kraft, Schnellkraft, Fertigkeiten und Ausdauer haben unterschiedliche Fortschrittsregeln. Alte Einträge zur Nacken-Isometrie bleiben lesbar.
 - Laufende Eingaben werden lokal gespeichert. Sätze lassen sich wieder öffnen; eine verkürzte Einheit bewahrt alle geleisteten Sätze und zählt nicht als vollständig absolviert.
 - Kalenderwoche und tatsächliche Arbeitssätze statt eines pauschalen Athletik-Scores.
 
@@ -65,7 +85,7 @@ YouTube-Videos öffnen in einem eingebetteten Player. Eine Sperre der Einbettung
 
 Kleine, antippbare Vorschaubilder in der Trainingsübersicht, neben dem Übungstitel und im gesamten Plan öffnen eine vergrößerte Ansicht. Das Öffnen aus einer Liste startet keine Einheit. Nur die große Ansicht spielt die Bewegung ab; bei reduzierter Bewegungseinstellung beginnt sie pausiert. Schließen, Escape und Seitenwechsel beenden den Player. Eingetragene Sätze und Entwürfe bleiben erhalten.
 
-Alle **67 aktuellen Übungseinträge einschließlich Alternativen** haben nun eine pausierbare Bildfolge und einen GIF-Download. Gleiche Bewegungen verwenden dieselben Grafiken; abweichende Varianten wie Step-up, Bulgarian Split Squat, Kurzhantel- und geführtes Bankdrücken haben getrennte Darstellungen. Alle Phasen und GIFs werden bei der Installation für die Offline-Nutzung gespeichert. Die vier Richtungen der Nackenisometrie zeigen getrennte Haltepositionen mit neutralem Kopf. Das Runden-Conditioning zeigt eine ausdrücklich bezeichnete Beispielrunde aus bekannten Übungen.
+Die **67 bisherigen Übungseinträge einschließlich Alternativen** behalten ihre Bildfolgen und GIF-Downloads. Neue Ausdauerarten und der Standweitsprung verwenden eigene Anleitungen ohne unpassende Lauf- oder Sprungbilder. Gleiche Bewegungen verwenden dieselben Grafiken; abweichende Varianten wie Step-up, Bulgarian Split Squat, Kurzhantel- und geführtes Bankdrücken haben getrennte Darstellungen. Alle Phasen und GIFs werden bei der Installation für die Offline-Nutzung gespeichert. Die vier Richtungen der Nackenisometrie zeigen getrennte Haltepositionen mit neutralem Kopf. Das Runden-Conditioning zeigt eine ausdrücklich bezeichnete Beispielrunde aus bekannten Übungen.
 
 ## Nachweise und Prüfung
 

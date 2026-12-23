@@ -48,7 +48,7 @@ export async function renderPlanOverview(requestedDay) {
     details.appendChild(h('p', { class: 'small' }, 'Ca. ' + planned.estimatedMinutes + ' Min · ' + planned.exercises.length + ' Übungen'));
     if (planned.warning) details.appendChild(h('p', { class: 'hint-box small' }, planned.warning));
     if (day.mobilitySkillFocus) {
-      details.appendChild(h('p', { class: 'muted small' }, '' + day.mobilitySkillFocus));
+      details.appendChild(h('p', { class: 'muted small' }, day.mobilitySkillFocus));
     }
     if (day.warmupGeneral) {
       details.appendChild(h('p', { class: 'small' }, day.warmupGeneral));

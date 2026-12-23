@@ -499,3 +499,53 @@ test('rope has its own instructions, validates real efforts and keeps the origin
   await page.reload();
   await expect(page.locator('.logged-set-row')).toContainText('4 × 30 s');
 });
+
+test('rope timer signals the change to jumping, pauses and never invents results',async ({page})=>{
+  await page.clock.install();
+  await open(page);
+  await page.evaluate(async ()=>(await import('/src/db.js')).setProgramState({currentDayOrder:1,currentCycle:1}));
+  await page.goto('/#/workout');
+  await page.getByRole('button',{name:/^Training beginnen/}).click();
+  const clock=page.getByRole('region',{name:'Blocktimer'});
+  await clock.getByRole('button',{name:'Timer starten'}).click();
+  await page.clock.fastForward(121000);
+  await expect(clock).toContainText('Springen · 1 von 5');
+  await clock.getByRole('button',{name:'Anhalten'}).click();
+  const digits=clock.getByRole('timer');
+  const held=await digits.innerText();
+  await page.clock.fastForward(60000);
+  await expect(digits).toHaveText(held);
+  await clock.getByRole('button',{name:'Fortsetzen'}).click();
+  await page.clock.fastForward(30000);
+  await expect(clock).toContainText('Gehen · 1 von 5');
+  await expect(page.getByLabel('Geschaffte Sprungrunden')).toHaveValue('');
+  await expect(page.locator('.logged-set-row')).toHaveCount(0);
+});
+
+test('pogo cues and split measurements are available in the active workout',async ({page})=>{
+  await open(page);
+  await page.evaluate(async ()=>(await import('/src/db.js')).setProgramState({currentDayOrder:4,currentCycle:1}));
+  await page.goto('/#/workout');
+  await page.getByRole('button',{name:/^Training beginnen/}).click();
+  await expect(page.locator('.movement-cue')).toContainText('auf der Stelle');
+  await expect(page.locator('.set-table-header')).toContainText('Kontakte');
+  await expect(page.getByLabel('Satz 1 Gewicht',{exact:true})).toHaveCount(0);
+  await page.evaluate(async () => {
+    const db=await import('/src/db.js');
+    await db.clearActiveSession();
+    await db.setProgramState({currentDayOrder:1,currentCycle:1});
+  });
+  await page.reload();
+  await page.getByRole('button',{name:/^Vorderer Spagat mit Stütze/}).click();
+  await page.getByLabel('Satz 1 Abstand links in cm').fill('0');
+  await page.getByLabel('Satz 1 Abstand rechts in cm').fill('5.5');
+  await page.getByLabel('Satz 1 Haltezeit links').fill('35');
+  await page.getByLabel('Satz 1 Haltezeit rechts').fill('35');
+  await page.getByRole('button',{name:'Satz 1 speichern',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Satz 1 wieder öffnen'})).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Satz 1 Abstand links in cm')).toHaveValue('0');
+  await expect(page.getByLabel('Satz 1 Abstand rechts in cm')).toHaveValue('5.5');
+  await page.setViewportSize({width:320,height:680});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

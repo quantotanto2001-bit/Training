@@ -1,4 +1,4 @@
-import { DAY_NOTES, POGO, supportsPlanning } from '../program.js';
+import { DAY_NOTES, POGO, supportsPlanning, blockPhase } from '../program.js';
 import { guideFor, measuresFor } from '../coaching.js';
 import { renderExerciseThumbnail, closeExerciseMedia } from '../exerciseMedia.js';
 import { h, navIcon, fmtRestRange, fmtMinSec } from '../ui.js';
@@ -88,10 +88,10 @@ export async function renderWorkout() {
   wrap.addEventListener('focusout', updateKeyboard);
   const error = h('p', { class: 'save-error', role: 'alert', hidden: '' });
   const content = h('div', {}); wrap.append(error, content);
-  let clockLabel = null;
+  let clockLabel = null, blockLoop;
   const clockText = () => `${Math.floor(activeMilliseconds(active) / 60000)} Min aktiv · noch etwa ${Math.ceil(remainingSeconds(active, day) / 60)} Min${active.clock?.paused ? ' · pausiert' : ''}`;
   const clockLoop = setInterval(() => { if (clockLabel && started) clockLabel.textContent = clockText(); }, 10000);
-  wrap.dispose = () => { renderToken++; clearInterval(clockLoop); timer.dispose(); holdTimer.dispose(); holdAudio?.close().catch(() => {}); closeExerciseMedia(); window.visualViewport?.removeEventListener('resize', updateKeyboard); };
+  wrap.dispose = () => { renderToken++; clearInterval(clockLoop); clearInterval(blockLoop); timer.dispose(); holdTimer.dispose(); holdAudio?.close().catch(() => {}); closeExerciseMedia(); window.visualViewport?.removeEventListener('resize', updateKeyboard); };
   const exercises = () => active.planSnapshot.exercises;
   const doneSets = ex => (active.entries[ex.id]?.sets || []).filter(s => !s.isWarmup);
   const completed = ex => doneSets(ex).length >= plannedSets(ex);
@@ -150,7 +150,7 @@ export async function renderWorkout() {
     const list = h('div', { class: 'workout-exercise-list' });
     exercises().forEach((ex, i) => list.appendChild(h('div', { class: 'workout-exercise-row' }, [
       renderExerciseThumbnail(presentedExercise(ex)),
-      h('button', { class: 'workout-exercise-open', onclick: () => show(i) }, [h('div', { class: 'workout-exercise-row-main' }, [h('div', { class: 'exercise-name' }, exerciseTitle(ex)), h('div', { class: 'muted small' }, `${prescription(ex)} · ${ex.core ? 'Grundblock' : 'Ergänzung'}`)]),
+      h('button', { class: 'workout-exercise-open', onclick: () => show(i) }, [h('div', { class: 'workout-exercise-row-main' }, [h('div', { class: 'exercise-name' }, exerciseTitle(ex)), h('div', { class: 'muted small' }, `${prescription(ex)} · ${ex.core ? 'Grundblock' : ex.priority ? 'Schwerpunkt' : 'Ergänzung'}`)]),
       h('span', { class: 'check-circle' + (completed(ex) ? ' check-circle-done' : '') }, completed(ex) ? '✓' : doneSets(ex).length ? '·' : ''),
       ]),
     ])));
@@ -198,6 +198,15 @@ export async function renderWorkout() {
       ]),
     ]);
     if (ex.jumpMode || ex.activity || ex.id === 'sa-pogo') box.appendChild(h('p', { class: 'movement-cue' }, ex.id === 'sa-pogo' ? POGO : ex.note));
+    if ((ex.activity || ex.id === 'do-handstand') && ex.durationSec && !completed(ex)) {
+      const block = renderBlockClock(ex, entry, () => activeMilliseconds(active), saveDraft, () => {
+        prepareHoldSound();
+        timer.skip();
+        holdTimer.skip();
+      }, () => completionSound({ expired: true, finishedAt: Date.now() }));
+      box.appendChild(block.root);
+      box.refreshBlock = block.refresh;
+    }
     const suggestionBox = h('section', { class: 'today-suggestion', 'aria-label': 'Vorschlag für heute' }, [h('p', { class: 'suggestion-heading' }, suggestionHeading(suggestion.status)), ...(suggestion.suggestedWeight != null ? [h('button', { class: 'btn btn-tappable btn-small', onclick: async () => {
       for (let i = 0; i < plannedSets(ex); i++) if (!work(entry).some(s => s.slotIndex === i)) entry.drafts[i] = { ...entry.drafts[i], weightKg: suggestion.suggestedWeight };
       await persist(); await render();
@@ -230,7 +239,7 @@ export async function renderWorkout() {
     if (ex.type === TYPES.STRENGTH && ex.targetRIR) suggestionBox.appendChild(h('p', { class: 'small next-cue' }, '1–2 saubere Wiederholungen in Reserve lassen. Bei kürzerer Bewegung oder Technikverlust stoppen.'));
     suggestionBox.appendChild(suggestionDetails);
     // Actionable changes belong above the inputs. Keep routine tips below them.
-    const showFirst = !ex.sets || !['keep', 'no-data', 'mobility', 'hold', 'quality', 'skill'].includes(suggestion.status);
+    const showFirst = !['cardio', 'conditioning', 'keep', 'no-data', 'mobility', 'hold', 'quality', 'skill'].includes(suggestion.status);
     if (showFirst) box.appendChild(suggestionBox);
     const dock = h('div', { class: 'workout-dock', 'aria-label': 'Trainingssteuerung' });
     if (ex.holdSec || holdTimer.total > 0) {
@@ -317,7 +326,12 @@ export async function renderWorkout() {
     if (alternatives.length && supportsPlanning(active.planVersion)) {
       const choices = [...(ex.slotId !== 'do-pistol' ? [{ key: '', name: resolveExercise(ex.slotId || ex.id).name }] : []), ...alternatives];
       box.appendChild(detail('Passende Ersatzübung', [h('p', { class: 'muted small' }, `Trainingsaufgabe: ${GROUP_LABELS[ex.group]}. Varianten haben eigene Lastverläufe; ihre Wirkung ist nicht völlig identisch.`), ...(entry.sets.length ? [h('p', { class: 'small' }, 'Für einen Wechsel zuerst die Sätze dieser Übung wieder öffnen.')] : choices.map(choice => h('button', { class: 'optional-row', onclick: async () => {
-        const replacement = resolveExercise(ex.slotId || ex.id, choice.key); replacement.sets = ex.sets; replacement.core = ex.core; replacement.dosage = prescription(replacement);
+        const replacement = resolveExercise(ex.slotId || ex.id, choice.key);
+        replacement.targetSets = replacement.sets;
+        replacement.sets = ex.sets;
+        replacement.core = ex.core;
+        replacement.priority = ex.priority;
+        replacement.dosage = prescription(replacement);
         delete active.entries[ex.id]; exercises()[stepIndex] = replacement;
         active.planSnapshot.estimatedMinutes = sessionMinutes(exercises(), day.isFullBody, active.planSnapshot.timingFactor || 1);
         settings.variants = { ...settings.variants, [ex.slotId || ex.id]: choice.key }; await saveSettings(settings); await persist(); await render();
@@ -328,9 +342,61 @@ export async function renderWorkout() {
     box.appendChild(detail('Technik und Zweck', [h('p', { class: 'small' }, ex.note || `Trainingsaufgabe: ${GROUP_LABELS[ex.group] || 'kontrollierte Bewegung'}. Aufbau und Bewegungsumfang vergleichbar halten.`), ...(ex.alternativeNote ? [h('p', { class: 'small' }, ex.alternativeNote)] : []), ...(ex.video ? [renderVideoCard(ex.video)] : []), h('p', { class: 'muted small' }, 'Die Forschung stützt Trainingsprinzipien; die konkrete Zusammenstellung ist eine praktische Ableitung.'), h('a', { href: SCIENCE_LINKS[ex.tracking === 'neck' ? 4 : 0].url, target: '_blank', rel: 'noopener noreferrer', class: 'link-small' }, 'Wissenschaftlicher Hintergrund ↗')]));
     return box;
   }
-  async function render() { const token = ++renderToken; timer.onTick = () => {}; holdTimer.onTick = () => {}; const view = mode === 'overview' ? overview() : await exerciseScreen(); if (token === renderToken) { closeExerciseMedia(); wrap.dataset.mode = mode; content.replaceChildren(view); } }
+  async function render() {
+    const token = ++renderToken;
+    timer.onTick = () => {}; holdTimer.onTick = () => {};
+    const view = mode === 'overview' ? overview() : await exerciseScreen();
+    if (token !== renderToken) return;
+    clearInterval(blockLoop);
+    if (view.refreshBlock) blockLoop = setInterval(view.refreshBlock, 500);
+    closeExerciseMedia();
+    wrap.dataset.mode = mode;
+    content.replaceChildren(view);
+  }
   if (started) await persist();
   await render(); return wrap;
+}
+
+function renderBlockClock(ex, entry, now, save, onStart, signal) {
+  const label = h('span', { class: 'card-label', 'aria-live': 'polite' });
+  const digits = h('strong', { class: 'timer-digits', role: 'timer' });
+  const toggle = h('button', { type:'button', class:'btn btn-small', onclick: () => {
+    const clock = entry.blockClock ||= { elapsed: 0 };
+    if (clock.start != null) {
+      clock.elapsed += now() - clock.start;
+      clock.start = null;
+    } else {
+      onStart();
+      clock.start = now();
+    }
+    save(); refresh();
+  } });
+  const reset = h('button', { type:'button', class:'link-small link-button', onclick: () => {
+    delete entry.blockClock;
+    previous = null;
+    save(); refresh();
+  } }, 'Zurücksetzen');
+  let previous = null;
+  const refresh = () => {
+    const clock = entry.blockClock;
+    const running = clock?.start != null;
+    const elapsed = (clock?.elapsed || 0) + (running ? now() - clock.start : 0);
+    const phase = blockPhase(ex, elapsed / 1000);
+    if (previous !== phase.label) {
+      if (previous && running && !document.hidden) signal();
+      label.textContent = previous = phase.label;
+    }
+    digits.textContent = fmtMinSec(phase.remaining);
+    toggle.hidden = phase.remaining === 0;
+    toggle.textContent = running ? 'Anhalten' : clock ? 'Fortsetzen' : 'Timer starten';
+    reset.hidden = !clock;
+  };
+  refresh();
+  const root = h('section', { class:'hold-timer block-clock', 'aria-label':'Blocktimer' }, [
+    h('div', { class:'compact-timer' }, [h('div', {}, [label, digits]), toggle]), reset,
+    h('p', {class:'small muted'}, 'Ergebnisse selbst eintragen. Der Timer speichert keine Leistung.'),
+  ]);
+  return {root,refresh};
 }
 
 function renderHoldTimer(ex, timer, completed, start) {
@@ -371,7 +437,7 @@ function setTable(ex, entry, last, onSave, saveDraft) {
   help.classList.add('weight-convention');
   const weightHeader = spec?.kind === 'added' ? 'Zusatz-kg' : spec?.short;
   if (spec?.required || ex.perSide) wrap.appendChild(help);
-  const targetHeader = (label, range) => h('span', {}, [h('span', {}, label), h('small', { class: 'set-target' }, `${range.min}–${range.max}`)]);
+  const targetHeader = (label, range) => h('span', {}, [h('span', {}, label), h('small', { class: 'set-target' }, range.min === range.max ? String(range.min) : range.min + '–' + range.max)]);
   wrap.appendChild(h('div', { class: 'set-table-header', style }, [h('span', {}, 'Satz'), ...(hasWeight ? [h('span', {}, weightHeader)] : []), ...(hasReps ? (ex.perSide ? ['Links', 'Rechts'] : [ex.id === 'sa-pogo' ? 'Kontakte' : 'Wdh.']).map(label => targetHeader(label, ex.reps)) : []), ...(hasHold ? (ex.perSide ? ['Links', 'Rechts'] : ['Sek.']).map(label => targetHeader(label, ex.holdSec)) : []), ...(inlineJump ? [h('span', {}, measures[0][1] + ' (cm)')] : []), h('span', {}, '')]));
   if (inlineJump) wrap.appendChild(h('p', { class: 'muted small' }, 'Optional je Satz den besten stabilen Sprung in cm eintragen.'));
   const rows = work(entry), defaults = setDefaults(ex, rows, last), allDetails = [];
@@ -446,17 +512,18 @@ function setTable(ex, entry, last, onSave, saveDraft) {
 }
 function singleForm(ex, entry, last, onSave, saveDraft) {
   const wrap = h('div', { class: 'set-form' });
-  for (const s of work(entry)) wrap.appendChild(h('div', { class: 'logged-set-row' }, [h('span', {}, formatLoggedSet(ex, s)), h('button', { class: 'btn btn-small', onclick: async () => { entry.sets = entry.sets.filter(x => x !== s); entry.formDraft = { ...s, durationMin: s.durationSec / 60 }; await onSave(false); } }, 'Korrigieren')]));
+  for (const s of work(entry)) wrap.appendChild(h('div', { class: 'logged-set-row' }, [h('span', {}, formatLoggedSet(ex, s)), h('button', { class: 'btn btn-small', onclick: async () => { entry.sets = entry.sets.filter(x => x !== s); entry.formDraft = { ...s, durationMin: s.durationSec ? s.durationSec / 60 : null }; await onSave(false); } }, 'Korrigieren')]));
   if (work(entry).length) return wrap;
   const form = buildSetForm(ex, { ...setDefaults(ex, [], last), ...entry.formDraft });
   form.el.addEventListener('input', () => { const v = form.read(); entry.formDraft = { ...v, durationMin: v.durationSec ? v.durationSec / 60 : null }; saveDraft(); });
   const error = h('p', { class: 'small save-error', role: 'alert', hidden: '' });
-  wrap.append(form.el, error, h('button', { class: 'btn btn-primary', onclick: async () => {
+  wrap.append(form.el, error, h('button', { class: 'btn btn-primary btn-noarrow', 'aria-label':'Speichern', onclick: async () => {
     if (work(entry).length) return;
     const values = form.read();
     const issue = validateSet(ex, values);
     if (issue) { error.hidden = false; error.textContent = issue; return; }
     if ((ex.type === TYPES.CARDIO && !positive(values.durationSec)) || (ex.type === TYPES.SKILL && !positive(values.holdSec) && !positive(values.reps)) || (ex.type === TYPES.FINISHER && !positive(values.rounds))) { error.hidden = false; error.textContent = 'Bitte tatsächlich absolvierte Dauer, Versuche oder Runden eintragen.'; return; }
+    delete entry.blockClock;
     entry.sets.push({ ...values, isWarmup: false, loggedAt: new Date().toISOString() }); entry.formDraft = {}; await onSave(true);
   } }, 'Speichern'));
   return wrap;
